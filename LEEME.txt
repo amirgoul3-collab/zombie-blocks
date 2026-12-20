@@ -1,0 +1,22 @@
+ZOMBIE BLOCKS - SERVIDOR MULTIJUGADOR (fases 2-4)
+
+Requisitos: Node.js 18 o superior. No hay que instalar paquetes.
+
+1) Arrancar:   cd zb-server   y luego   node server.js
+   (puerto 8080; se cambia con la variable PORT)
+
+2) Jugar: abre en el navegador  http://TU-IP:8080/
+   El servidor entrega el juego (archivo index.html, junto a server.js o dentro de public/) y la conexion se configura sola.
+   En el mismo PC: http://localhost:8080/ . En tu red local tus amigos usan la IP de tu PC.
+
+3) Por internet: sube esta carpeta a un servicio con Node.js (Render, Railway, Fly.io, un VPS).
+   Tus amigos abren la direccion https:// que te de el servicio. Nada mas.
+
+Tambien puedes abrir el archivo .html suelto: en MULTIJUGADOR escribe la direccion del servidor
+(ws://TU-IP:8080 o wss://tu-servicio).
+
+Dentro de la partida: escribe /salir en el chat para abandonar la sala.
+
+Variables opcionales: PORT, MAX_PLAYERS (4 por defecto, max 16), GRACE_MS (tiempo para reconectar),
+MAX_ROOMS, MAX_PER_IP, ALLOWED_ORIGINS. Estado: http://TU-SERVIDOR/health
+Al actualizar el juego, reemplaza index.html por la nueva version.
