@@ -45,7 +45,7 @@ function hlRules(h, id, m, c) { // c: {char, pos:[x,y,z], now}
   if (m.op === 'pos') {
     if (h.sim !== id || !hlFin(m.x, m.y, m.z, m.a, m.v)) return fail(null);
     if (Math.hypot(m.x - h.x, m.z - h.z) > 12 || Math.abs(m.y - h.y) > 12) return fail(null);
-    h.x = hlLim(m.x, -1720, 1720); h.y = hlLim(m.y, -2, 180); h.z = hlLim(m.z, -590, 590); h.a = m.a; h.v = hlLim(m.v, -20, 20); h.g = m.g ? 1 : 0; if (h.g) h.auto = 0;
+    h.x = hlLim(m.x, -1720, 1720); h.y = hlLim(m.y, -2, 180); h.z = hlLim(m.z, -1700, 1700); h.a = m.a; h.v = hlLim(m.v, -20, 20); h.g = m.g ? 1 : 0; if (h.g) h.auto = 0;
     return { h, moved: true };
   }
   return fail(null);
@@ -84,7 +84,7 @@ const charOf = c => num(Math.trunc(Number(c)), 0, 5);
 /* ----- guardado en disco: una sala = un archivo ----- */
 const file = code => path.join(DATA_DIR, code + '.json');
 const newWorld = () => ({ taken: {}, loot: {}, partial: {}, doors: {}, wrecks: [], veh: {}, camp: null, elev: {}, tm: null });
-function makeRoom(code, seed) { return { code, seed, started: false, ff: false, marks: [], mk: 0, players: new Map(), host: null, owner: null, hl: null, sim: null, snap: null, simN: 0, simT: 0, drv: new Map(), hum: new Map(), asks: new Map(), world: newWorld(), fb: R.fbNewWorld(), prog: {}, inbox: {}, seq: 0, claims: new Map(), rids: new Map(), saveT: null, emptyT: 0 }; }
+function makeRoom(code, seed) { return { code, seed, started: false, ff: false, marks: [], mk: 0, players: new Map(), host: null, owner: null, hl: null, sim: null, snap: null, simN: 0, simT: 0, drv: new Map(), pas: new Map(), hum: new Map(), asks: new Map(), world: newWorld(), fb: R.fbNewWorld(), prog: {}, inbox: {}, seq: 0, claims: new Map(), rids: new Map(), saveT: null, emptyT: 0 }; }
 function save(r) {
   clearTimeout(r.saveT); r.saveT = null;
   try {
@@ -113,7 +113,7 @@ const pushRoom = r => { const m = roomMsg(r); cast(r, m); toSim(r, m); };
 
 /* ----- el mundo de la sala: uno y solo uno, en un hilo aparte ----- */
 const toSim = (r, m) => { if (r.sim && r.sim.ready) r.sim.w.postMessage(m); };
-const worldMsg = r => { const w = r.world; return { t: 'wsync', taken: Object.keys(w.taken), partial: w.partial, loot: Object.entries(w.loot).map(([id, v]) => [id, ...v]), doors: w.doors, wrecks: w.wrecks, veh: Object.values(w.veh), camp: w.camp, elev: w.elev, tm: w.tm, marks: r.marks, fb: r.fb }; };
+const worldMsg = r => { const w = r.world; return { t: 'wsync', taken: Object.keys(w.taken), partial: w.partial, loot: Object.entries(w.loot).map(([id, v]) => [id, ...v]), doors: w.doors, wrecks: w.wrecks, veh: Object.values(w.veh), pas: [...r.pas], camp: w.camp, elev: w.elev, tm: w.tm, marks: r.marks, fb: r.fb }; };
 function simStart(r) {
   if (r.sim || !r.started || !BUILD) return;
   if ([...rooms.values()].filter(q => q.sim).length >= MAX_WORLDS) { if (Date.now() - r.simT > 20000) { r.simT = Date.now(); cast(r, { t: 'x', k: 'ms', from: 'srv', s: 'El servidor está lleno: tu mundo empezará cuando quede sitio' }); } return; }
@@ -160,8 +160,11 @@ function pickHost(r, except) { return [...r.players.values()].find(p => p.ws && 
 function freeThings(r, p) {
   heliDrop(r, p);
   for (const [v, id] of r.drv) if (id === p.id) { r.drv.delete(v); if (r.world.veh[v]) { const m = { t: 'x', k: 'vh', v: r.world.veh[v], from: 'srv' }; cast(r, m); toSim(r, m); } }
+  for (const [v, id] of r.pas) if (id === p.id) seatFree(r, v);
   for (const [id, c] of r.claims) if (c.id === p.id) r.claims.delete(id);
 }
+// el segundo puesto de un auto queda libre para todos
+function seatFree(r, v) { if (!r.pas.delete(v)) return; const m = { t: 'x', k: 'vp', id: v, from: 'srv' }; cast(r, m); toSim(r, m); }
 function removePlayer(p) {
   const r = p.room; freeThings(r, p); r.players.delete(p.id); for (const [id, o] of r.hum) if (o === p.id) r.hum.delete(id); sessions.delete(p.token); if (p.ws) p.ws.p = null;
   if (!r.players.size) { r.emptyT = Date.now(); r.hl = null; save(r); simStop(r); return; }
@@ -199,6 +202,9 @@ const H = {
   }
 };
 // Mensajes que necesitan estar dentro de una sala
+// quien está dentro de un campo de fuerza no recibe disparos ni golpes de fuera; de dentro hacia fuera sí se puede
+const inFld = (f, s) => Math.hypot(s[0] - f.x, s[2] - f.z) < f.r && Math.abs(s[1] - f.y) < f.r + 1;
+const covered = (r, a, b) => [...r.players.values()].some(o => o.fld && o.fld.t > Date.now() && inFld(o.fld, a) && !inFld(o.fld, b));
 const REACH = [69, 87, 46, 115, 30, 14, 230, 14, 90, 14, 14, 14]; // alcance de cada arma con sus accesorios
 // nadie puede hacer más daño por segundo del que permite el arma más fuerte
 const budget = (p, d) => { const n = Date.now(); p.dmg = Math.max(0, p.dmg - (n - p.dmgT) * 9); p.dmgT = n; if (p.dmg + d > 60000) return false; p.dmg += d; return true; };
@@ -209,13 +215,13 @@ const G = {
   start(p, m, r) { if (r.host !== p.id) return; r.started = true; simStart(r); cast(r, { t: 'start', seed: r.seed }); pushRoom(r); save(r); },
   st(p, m) {
     const s = m.s; if (!Array.isArray(s) || s.length < 9 || !s.every(Number.isFinite)) return;
-    p.s = [num(s[0], -1720, 1720), num(s[1], -5, 190), num(s[2], -600, 600), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0]; p.room.dirty = true; p.play = true;
+    p.s = [num(s[0], -1720, 1720), num(s[1], -5, 190), num(s[2], -1720, 1800), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0]; p.room.dirty = true; p.play = true;
   },
   sh(p, m, r) { const n = Date.now(), v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0 }, p); },
   // fuego amigo: decide el servidor. Desactivado, no sale ningún daño entre jugadores
   hit(p, m, r) {
     const q = r.players.get(m.id), d = num(m.d, 0, 600); if (!r.ff || !(d > 0) || !q || q === p || !q.ws || !q.s || !p.s || (q.s[8] & 1) || (p.s[8] & 33)) return;
-    const reach = m.w === 'm' ? 14 : m.w === 'v' ? 10 : REACH[m.w | 0] || 0; if (!Number.isFinite(reach) || Math.hypot(q.s[0] - p.s[0], q.s[1] - p.s[1], q.s[2] - p.s[2]) > reach + 10 || !budget(p, d)) return;
+    const reach = m.w === 'm' ? 14 : m.w === 'v' ? 10 : REACH[m.w | 0] || 0; if (!Number.isFinite(reach) || Math.hypot(q.s[0] - p.s[0], q.s[1] - p.s[1], q.s[2] - p.s[2]) > reach + 10 || covered(r, q.s, p.s) || !budget(p, d)) return;
     q.ffBy = [p.id, Date.now()]; send(q, { t: 'dmg', d, name: p.name, from: p.id });
   },
   // un jugador cae por fuego amigo: quien lo hizo pierde 10 monedas, una vez por caída
@@ -226,7 +232,7 @@ const G = {
   },
   rev(p, m, r) { const q = r.players.get(m.id); if (!q || !q.s || !p.s || !(q.s[8] & 32) || Math.hypot(q.s[0] - p.s[0], q.s[2] - p.s[2]) > 6) return; send(q, { t: 'revived', by: p.name }); send(p, { t: 'revok', name: q.name }); },
   mk(p, m, r) {
-    if (m.a === 'add' && r.marks.length < 12 && Number.isFinite(m.x) && Number.isFinite(m.z)) r.marks.push({ id: 'k' + (++r.mk), x: num(m.x, -1800, 1800), z: num(m.z, -600, 600), c: num(m.c | 0, 0, 5) });
+    if (m.a === 'add' && r.marks.length < 12 && Number.isFinite(m.x) && Number.isFinite(m.z)) r.marks.push({ id: 'k' + (++r.mk), x: num(m.x, -1800, 1800), z: num(m.z, -1800, 1800), c: num(m.c | 0, 0, 5) });
     else if (m.a === 'del') r.marks = r.marks.filter(k => k.id !== m.id); else return; pushRoom(r); saveSoon(r);
   },
   // progreso de cada jugador: se guarda en el servidor y confirma lo que ya recibió
@@ -257,7 +263,7 @@ const G = {
     const key = m.rid ? p.id + '|' + String(m.rid).slice(0, 24) : null;
     if (key && r.rids.has(key)) return send(p, r.rids.get(key));
     const inside = b => { const [w, d] = R.fbFoot(b.lv, b.r); return !!p.s && Math.abs(p.s[0] - b.x) < w / 2 && Math.abs(p.s[2] - b.z) < d / 2; };
-    const res = R.fbApply(r.fb, m, { pid: p.id, name: p.name, host: p.id === 'srv' || (r.host === p.id && !SIMOPS.has(m.op)), players: [...r.players.values()].map(q => ({ id: q.id, name: q.name })), inside });
+    const res = R.fbApply(r.fb, m, { pid: p.id, name: p.name, host: p.id === 'srv' || (r.host === p.id && !SIMOPS.has(m.op)), players: [...r.players.values()].map(q => ({ id: q.id, name: q.name })), inside, near: (x, z, d) => !!p.s && Math.hypot(p.s[0] - x, p.s[2] - z) < d });
     if (res.events.length) {
       for (const e of res.events) if (e.k === 'gone') for (const d of e.drops || []) storeLoot(r, d.id, d.x, 0, d.z, d.item);
       cast(r, { t: 'fb', ev: res.events }); toSim(r, { t: 'fb', ev: res.events });
@@ -274,12 +280,16 @@ const G = {
     r.rids.set(key, msg); if (r.rids.size > 200) r.rids.delete(r.rids.keys().next().value); send(p, msg);
   },
   // daño a un zombi: el mundo comprueba que existe y la distancia, y es quien decide si muere
-  zd(p, m, r) { const d = num(m.d, 0, 2500); if (d > 0 && Number.isInteger(m.id) && budget(p, d)) toSim(r, { t: 'zd', id: m.id, d, from: p.id }); },
+  zd(p, m, r) { const d = num(m.d, 0, 2500); if (d > 0 && Number.isInteger(m.id) && budget(p, d)) toSim(r, { t: 'zd', id: m.id, d, s: m.s ? 1 : 0, from: p.id }); },
   // cosas que solo puede llevarse uno
   ask(p, m, r) {
     const w = r.world, id = String(m.id || '').slice(0, 48), no = msg => send(p, { t: 'askr', n: m.n, ok: 0, msg }), yes = () => send(p, { t: 'askr', n: m.n, ok: 1 }), all = o => { o = { t: 'x', from: 'srv', ...o }; cast(r, o, p); toSim(r, o); };
     if (m.k === 'ws') { if (w.wrecks.includes(id) || w.wrecks.length >= 200) return no('Otro jugador ya lo desguazó'); w.wrecks.push(id); saveSoon(r); all({ k: 'ws', id }); return yes(); }
     if (m.k === 'cl') { if (w.camp && w.camp[1]) return no('Otro jugador ya abrió el alijo'); w.camp = [w.camp ? w.camp[0] : -99, 1]; saveSoon(r); all({ k: 'cl' }); return yes(); }
+    if (m.k === 'vp') { // subir de copiloto: auto reparado, con conductor, puesto libre y cerca
+      const v = w.veh[id], d = r.drv.get(id), o = r.pas.get(id); if (!v || !v[1] || !d || d === p.id || id.startsWith('bici')) return no('Ese auto no lleva conductor');
+      if (o && o !== p.id) return no('El otro puesto ya está ocupado'); if (!p.s || (p.s[8] & 33) || Math.hypot(p.s[0] - v[2], p.s[2] - v[3]) > 14 || [...r.drv.values()].includes(p.id)) return no('Acércate más al auto');
+      for (const [k, q] of r.pas) if (q === p.id && k !== id) seatFree(r, k); r.pas.set(id, p.id); all({ k: 'vp', id, by: p.id }); return yes(); }
     if (m.k === 'hc') { const o = r.hum.get(id); if (o && o !== p.id) return no('Ya se fue con otro jugador'); r.hum.set(id, p.id); return yes(); }
   },
   // Helicóptero: una sola entidad por sala; el servidor decide asientos y quién puede pilotar
@@ -310,24 +320,29 @@ const G = {
         const v = m.v; if (!Array.isArray(v) || typeof v[0] !== 'string' || !fin(...v.slice(1, 7)) || (!w.veh[v[0]] && Object.keys(w.veh).length >= 40)) return;
         const d = r.drv.get(v[0]); if (d && d !== p.id) { if (v[7]) send(p, { t: 'x', k: 'vh', v: [...w.veh[v[0]].slice(0, 7), d], from: 'srv' }); return; }
         if (v[7]) { r.drv.set(v[0], p.id); v[7] = p.id; } else { r.drv.delete(v[0]); v[7] = null; }
-        w.veh[v[0]] = [...v.slice(0, 7), null]; saveSoon(r); break; }
+        w.veh[v[0]] = [...v.slice(0, 7), null]; saveSoon(r); if (!v[1]) seatFree(r, v[0]); break; }
+      case 'vp': if (r.pas.get(id) === p.id) seatFree(r, id); return; // el copiloto se baja
       case 'hc': if (!id || (r.hum.get(id) !== p.id && (r.hum.has(id) || !id.startsWith(p.id + 'h')))) return; r.hum.set(id, p.id); break;
-      case 'hm': if (!Array.isArray(m.l)) return; m.l = m.l.filter(e => Array.isArray(e) && r.hum.get(e[0]) === p.id).map(e => (e[1] = 'fol', e)).slice(0, 4); break;
+      case 'hm': if (!Array.isArray(m.l)) return; m.l = m.l.filter(e => Array.isArray(e) && r.hum.get(e[0]) === p.id).map(e => (e[1] = 'fol', e)).slice(0, 9); break;
+      case 'hf': if (r.hum.get(id) !== p.id) return; r.hum.delete(id); break; // un ayudante vuelve al castillo
+      case 'fs': { const t = Date.now(); if (m.o && t - (p.fsT || 0) < 2000) return; p.fsT = t; return toSim(r, { t: 'x', k: 'fs', o: m.o ? 1 : 0, from: p.id }); } // asedio del castillo
       case 'hk': if (r.hum.get(id) !== p.id) return; r.hum.delete(id); break;
       case 'td': if (!Array.isArray(m.v) || m.v[0] !== p.id) return; break;
-      case 'fd': if (!Array.isArray(m.f) || m.f[0] !== p.id) return; break;
+      case 'fd': if (!Array.isArray(m.f) || m.f[0] !== p.id || !fin(...m.f.slice(1, 7))) return; p.fld = { x: m.f[1], y: m.f[2], z: m.f[3], r: num(m.f[4], 1, 14.5), t: Date.now() + num(m.f[5], 0, 60) * 1000 }; break;
+      case 'ma': break;
       case 'md': if (!fin(m.x, m.y, m.z)) return; break;
       case 'sn': if (!Array.isArray(m.l) || m.l.length > 80) return; break;
       case 'hs': case 'sw': break;
       case 'ch': m.s = String(m.s || '').slice(0, 120); break;
       case 'sy?': return toSim(r, m);
+      case 'bt': return Number.isInteger(m.i) && (m.c === 1 || m.c === 2) ? toSim(r, { t: 'x', k: 'bt', i: m.i, c: m.c, from: p.id }) : undefined; // retar o sobornar al jefe de una horda
       default: return; // zombis, animales, saqueadores, campamento y efectos de jefes: solo el mundo
     }
     cast(r, m, echo ? null : p); toSim(r, m);
   }
 };
 /* ----- lo que dice el mundo de la sala: es la única fuente de zombis, hordas y daño de enemigos ----- */
-const SIMOPS = new Set(['hit', 'dawn', 'bossdead']), WORLD = { id: 'srv', name: 'mundo', s: null, ws: null };
+const SIMOPS = new Set(['hit', 'dawn', 'bossdead', 'wake']), WORLD = { id: 'srv', name: 'mundo', s: null, ws: null };
 function simMsg(r, s) {
   if (s.startsWith('{"t":"zs"')) return cast(r, s);
   const m = JSON.parse(s), w = r.world;

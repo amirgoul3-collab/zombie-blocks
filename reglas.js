@@ -4,9 +4,18 @@ const FB_SPEC=[null,
  {name:'Casa fortificada',price:2400,cap:2,cc:32,wall:950,door:750,w:15,d:12,h:3,desc:'2 jugadores · salón, dormitorio y almacén · 6 cofres compartidos'},
  {name:'Fortaleza',price:6000,cap:4,cc:44,wall:1900,door:2200,w:27,d:23,h:3.6,desc:'4 jugadores · 4 torres, 2 dormitorios, armería y almacén · 10 cofres'},
  {name:'Base legendaria',price:0,cap:6,cc:80,wall:1,door:1,w:38,d:32,h:4.6,eternal:true,desc:'6 jugadores · INDESTRUCTIBLE · gran salón, cámara del tesoro y 14 cofres'}];
-const FB_LAB={w:'Armas',a:'Munición',m:'Medicinas y comida',r:'Materiales','*':'General'},FB_RELICS=['perro','yeti'];
+const FB_LAB={w:'Armas',a:'Munición',m:'Medicinas y comida',r:'Materiales','*':'General'},FB_RELICS=['perro','yeti'],FB_BOSSES=[...FB_RELICS,'arbol','gusano'],FB_TREE=[0,-1510];
+// Antes de pelear se puede hablar con estos jefes. Cada trato cambia la pelea (vida, daño, velocidad)
+// y el premio: money = dinero extra en cada cofre, gun = un arma legendaria más.
+// 1 = pelear sin más (también cuenta el primer disparo) · 9 = pacto de paz · 5 = romper ese pacto
+const FB_POS={perro:[-1180,60],yeti:[1180,-60],gusano:[0,1512]};
+const FB_DEAL={perro:{1:{money:200},2:{dmg:.75},3:{hp:.8},4:{dmg:1.15,spd:1.06,money:100}},
+ yeti:{1:{money:200},2:{hp:1.25,money:400,gun:1},3:{hp:.75},4:{hp:.82},6:{dmg:1.15,spd:1.06,money:100}},
+ gusano:{1:{money:300},2:{dmg:.75},3:{hp:.8},4:{dmg:1.15,spd:1.06,money:150},5:{dmg:1.2,spd:1.08},9:{}}};
 const FB_GUNS=[0,1,2,3,4,5,6,9,10,11],FB_AMMO={0:0,1:1,2:0,3:3,4:4,6:6},FB_SUP=['raw','cooked','dirty','clean','kit','med'],FB_ACC=['scope','scope4','ext','grip'];
-const FB_LIM=548,FB_LIMX=1665,FB_RIVER=360;
+// valle del castillo: se puede construir, menos cerca de la muralla
+const FB_VAL=[640,1650,-1640],FB_CAS=[880,-850,96,86];
+const FB_LIM=548,FB_LIMX=1665,FB_RIVER=360,FB_DSX=556,FB_DSZ=1640;
 
 /* ---------- planos (coordenadas locales; la puerta principal mira a -z) ---------- */
 const FB_LAYOUTS=[];
@@ -62,7 +71,8 @@ function fbPartHp(lv,p){const s=FB_SPEC[lv];return Math.round(p.k==='d'?s.door*(
 function fbIntegrity(b){if(FB_SPEC[b.lv].eternal)return 1;const P=fbLayout(b.lv).parts;let a=0,m=0;P.forEach((p,i)=>{const h=fbPartHp(b.lv,p);m+=h;a+=Math.max(0,Math.min(h,b.hp[i]));});return a/m;}
 const fbRepairCost=b=>Math.ceil(FB_SPEC[b.lv].price*.5*(1-fbIntegrity(b)));
 const fbRefund=b=>Math.floor(FB_SPEC[b.lv].price*.4*fbIntegrity(b));
-const fbNewWorld=()=>({next:1,seq:1,list:[],relics:{},bosses:{}});
+// tree.s: 0 sin decidir, 1 en guerra con el Árbol, 2 aliados. Se decide una sola vez por partida
+const fbNewWorld=()=>({next:1,seq:1,list:[],relics:{},bosses:{},tree:{s:0,by:''},deal:{}});
 function fbNewBase(F,lv,x,z,r,own,name){const L=fbLayout(lv);return{id:'B'+(F.next++),lv,x,z,r,own,mem:[own],mn:{[own]:String(name||'Jugador').slice(0,14)},hp:L.parts.map(p=>fbPartHp(lv,p)),op:L.parts.map(()=>0),ch:L.chests.map(c=>({lab:c.lab,it:[]}))};}
 
 /* ---------- objetos guardados ---------- */
@@ -96,8 +106,11 @@ const fbContents=b=>b.ch.flatMap(c=>c.it.map(({u,...o})=>o));
 /* ---------- operaciones (única autoridad: el servidor en multijugador, este dispositivo en solitario) ---------- */
 function fbCheckPlace(F,lv,x,z,r,skip){
  const [w,d]=fbFoot(lv,r);
- if(Math.abs(x)+w/2>FB_LIMX||Math.abs(z)+d/2>FB_LIM)return 'Fuera de los límites del mapa';
- if(Math.abs(x-FB_RIVER)<w/2+14)return 'Demasiado cerca del río';
+ if(z-d/2<-FB_LIM&&Math.abs(x)<600)return 'El Bosque Ancestral no deja construir';
+ if(z-d/2<-FB_LIM&&x-w/2>FB_VAL[0]){if(Math.abs(x-FB_CAS[0])<FB_CAS[2]+w/2&&Math.abs(z-FB_CAS[1])<FB_CAS[3]+d/2)return 'Demasiado cerca del castillo';if(x+w/2>FB_VAL[1]||z-d/2<FB_VAL[2])return 'Fuera de los límites del mapa';}else
+ // al sur se puede construir en todo el desierto
+ if(z+d/2>FB_LIM?Math.abs(x)+w/2>FB_DSX||z+d/2>FB_DSZ:Math.abs(x)+w/2>FB_LIMX||z-d/2<-FB_LIM)return 'Fuera de los límites del mapa';
+ if(z<640&&Math.abs(x-FB_RIVER)<w/2+14)return 'Demasiado cerca del río';
  for(const b of F.list){if(b.id===skip)continue;const [bw,bd]=fbFoot(b.lv,b.r);if(Math.abs(x-b.x)<(w+bw)/2+3&&Math.abs(z-b.z)<(d+bd)/2+3)return 'Se solapa con otra base';}
  return null;}
 function fbApply(F,m,ctx){
@@ -136,10 +149,20 @@ function fbApply(F,m,ctx){
  case 'sort':{if(!mine())return no('No eres integrante de esta base');const all=fbContents(b),keep=b.ch.map(c=>c.it);b.ch.forEach(c=>c.it=[]);const order={w:0,a:1,m:2,r:3};all.sort((p,q)=>order[fbCat(p)]-order[fbCat(q)]||(p.k==='gun'&&q.k==='gun'?q.rar-p.rar||p.w-q.w:0));
   for(const it of all)if(fbStash(F,b,it,FB_SPEC[b.lv].cc)){b.ch.forEach((c,i)=>c.it=keep[i]);return no('No hay espacio para reordenar');}b.ch.forEach((c,i)=>chest(b,i));return ok();}
  case 'label':{if(!mine())return no('No eres integrante de esta base');const c=b.ch[m.c];if(!c||!FB_LAB[m.lab])return no('No válido');c.lab=m.lab;chest(b,m.c);return ok();}
- case 'bossdead':{if(!ctx.host||!FB_RELICS.includes(m.boss))return no('');if(F.bosses[m.boss])return ok();F.bosses[m.boss]={dead:true,rc:Math.floor(Math.random()*3),open:[0,0,0]};ev.push({k:'boss',bosses:F.bosses,boss:m.boss});return ok();}
- case 'bosschest':{const q=FB_RELICS.includes(m.boss)&&F.bosses[m.boss],c=m.c|0;if(!q)return no('El jefe sigue vivo');if(c<0||c>2||q.open[c])return no('Ese cofre ya está vacío');q.open[c]=1;ev.push({k:'boss',bosses:F.bosses});
+ case 'bossdead':{if(!ctx.host||!FB_BOSSES.includes(m.boss)||(m.boss==='arbol'&&F.tree.s!==1))return no('');if(F.bosses[m.boss])return ok();F.bosses[m.boss]={dead:true,rc:Math.floor(Math.random()*3),open:[0,0,0]};ev.push({k:'boss',bosses:F.bosses,boss:m.boss});return ok();}
+ case 'bosschest':{const q=FB_BOSSES.includes(m.boss)&&F.bosses[m.boss],c=m.c|0,D=((FB_DEAL[m.boss]||{})[(F.deal[m.boss]||{}).c])||{},plus=D.money||0,gun=D.gun&&q&&c===(q.rc+1)%3?[{k:'gun',w:6,rar:4,acc:{},mag:7}]:[];if(!q)return no('El jefe sigue vivo');if(c<0||c>2||q.open[c])return no('Ese cofre ya está vacío');q.open[c]=1;ev.push({k:'boss',bosses:F.bosses});
+  if(c===q.rc&&m.boss==='arbol')return ok({boss:m.boss,money:300,loot:[{k:'gun',w:3,rar:4,acc:{},mag:30},{k:'ammo',w:3,n:90},{k:'part',n:10}]});
+  if(c===q.rc&&m.boss==='gusano')return ok({boss:m.boss,money:500+plus,loot:[{k:'gun',w:2,rar:4,acc:{},mag:42},{k:'ammo',w:0,n:180},{k:'part',n:14},{k:'fuel',n:2}]});
   if(c===q.rc&&!F.relics[m.boss]){F.relics[m.boss]={by:ctx.name||'Jugador'};ev.push({k:'relic',relics:F.relics,boss:m.boss});return ok({boss:m.boss,relic:true});}
-  return ok({boss:m.boss,money:c%2?250:180,loot:[{k:'ammo',w:3,n:60},{k:'ammo',w:4,n:12},{k:'sup',t:'med',n:2},{k:'part',n:4}]});}
+  return ok({boss:m.boss,money:(c%2?250:180)+plus,loot:[...gun,{k:'ammo',w:3,n:60},{k:'ammo',w:4,n:12},{k:'sup',t:'med',n:2},{k:'part',n:4}]});}
+ case 'tree':{const s=m.s===1||m.s===2?m.s:0;if(!s)return no('Elige pelear o aliarte');if(F.bosses.arbol)return no('El Árbol Ancestral ya cayó');if(F.tree.s)return no((F.tree.by||'Alguien')+' ya decidió '+(F.tree.s===2?'aliarse':'pelear'));
+  if(ctx.near&&!ctx.near(FB_TREE[0],FB_TREE[1],40))return no('Acércate al Árbol para decidir');F.tree={s,by:String(ctx.name||'Jugador').slice(0,14)};ev.push({k:'tree',tree:F.tree});return ok();}
+ // hablar con un jefe: decide el primero que habla y vale para todos
+ case 'deal':{const k=m.boss,c=m.c|0,D=FB_DEAL[k];if(!D||!D[c]||c===5)return no('No válido');if(F.bosses[k])return no('Ese jefe ya cayó');if(F.deal[k])return no((F.deal[k].by||'Alguien')+' ya decidió por el grupo');
+  if(ctx.near&&!ctx.near(FB_POS[k][0],FB_POS[k][1],60))return no('Acércate para hablar con él');
+  F.deal[k]={c,by:String(ctx.name||'Jugador').slice(0,14)};ev.push({k:'deal',boss:k,deal:F.deal[k]});return ok();}
+ // le han disparado: se acabó hablar (y si había pacto, es una traición)
+ case 'wake':{const k=m.boss,a=F.deal[k];if(!ctx.host||!FB_DEAL[k]||F.bosses[k])return no('');if(a&&a.c!==9)return ok();F.deal[k]={c:a?5:1,by:String(m.by||'').slice(0,14)};ev.push({k:'deal',boss:k,deal:F.deal[k],shot:1});return ok();}
  case 'dawn':{if(!ctx.host)return no('');for(const q of F.list){if(q.lv!==4)continue;fbLayout(4).chests.forEach((c,i)=>{if(c.sp!==2||fbUsed(q.ch[i].it)>=40)return;for(const it of [{k:'ammo',w:0,n:30},{k:'ammo',w:3,n:30},{k:'sup',t:'med',n:1}])if(fbFit(q.ch[i].it,it,FB_SPEC[4].cc)>=it.n)fbPush(F,q.ch[i].it,it,it.n);chest(q,i);});}return ok();}
  }
  return no('Operación desconocida');
@@ -154,13 +177,17 @@ function fbMirror(F,e){const id=e.b?e.b.id:e.id,i=F.list.findIndex(b=>b.id===id)
  else if(e.k==='door'){if(b)b.op[e.i]=e.o;}
  else if(e.k==='chest'){if(b&&b.ch[e.c]){b.ch[e.c].it=e.it;b.ch[e.c].lab=e.lab;}}
  else if(e.k==='relic')F.relics=e.relics;
- else if(e.k==='boss')F.bosses=e.bosses;}
+ else if(e.k==='boss')F.bosses=e.bosses;
+ else if(e.k==='tree')F.tree=e.tree;
+ else if(e.k==='deal')F.deal[e.boss]=e.deal;}
 // repasa datos guardados (archivo o navegador) antes de usarlos
 function fbLoad(d){const F=fbNewWorld();if(!d||typeof d!=='object')return F;F.next=Math.max(1,d.next|0);F.seq=Math.max(1,d.seq|0);
- for(const k of FB_RELICS){if(d.relics&&d.relics[k])F.relics[k]={by:String(d.relics[k].by||'').slice(0,14)};const q=d.bosses&&d.bosses[k];if(q)F.bosses[k]={dead:true,rc:(q.rc|0)%3,open:[0,1,2].map(i=>q.open&&q.open[i]?1:0)};}
+ for(const k of FB_BOSSES){if(FB_RELICS.includes(k)&&d.relics&&d.relics[k])F.relics[k]={by:String(d.relics[k].by||'').slice(0,14)};const q=d.bosses&&d.bosses[k];if(q)F.bosses[k]={dead:true,rc:(q.rc|0)%3,open:[0,1,2].map(i=>q.open&&q.open[i]?1:0)};}
+ {const t=d.tree,s=F.bosses.arbol?1:t&&(t.s===1||t.s===2)?t.s:0;F.tree={s,by:s&&t?String(t.by||'').slice(0,14):''};}
+ for(const k in FB_DEAL){const t=d.deal&&d.deal[k];if(t&&FB_DEAL[k][t.c|0])F.deal[k]={c:t.c|0,by:String(t.by||'').slice(0,14)};}
  for(const b of Array.isArray(d.list)?d.list.slice(0,16):[]){if(!b||!FB_SPEC[b.lv]||!Number.isFinite(b.x)||!Number.isFinite(b.z)||typeof b.id!=='string')continue;const L=fbLayout(b.lv),cc=FB_SPEC[b.lv].cc;
   const q={id:b.id,lv:b.lv,x:b.x,z:b.z,r:b.r&3,own:String(b.own||'yo'),mem:(Array.isArray(b.mem)?b.mem:[]).map(String).slice(0,FB_SPEC[b.lv].cap),mn:{...(b.mn||{})},hp:L.parts.map((p,i)=>{const m=fbPartHp(b.lv,p),h=b.hp&&Number.isFinite(b.hp[i])?b.hp[i]:m;return FB_SPEC[b.lv].eternal?m:Math.max(0,Math.min(m,h));}),op:L.parts.map((p,i)=>p.k==='d'&&b.op&&b.op[i]?1:0),
    ch:L.chests.map((c,i)=>{const s=b.ch&&b.ch[i]||{},it=[];for(const e of Array.isArray(s.it)?s.it:[]){const o=fbItem(e);if(o)it.push({...o,u:e.u|0||++F.seq});}return{lab:FB_LAB[s.lab]?s.lab:c.lab,it};})};
   if(!q.mem.includes(q.own))q.mem.unshift(q.own);for(const c of q.ch)for(const e of c.it)F.seq=Math.max(F.seq,e.u);F.next=Math.max(F.next,(parseInt(q.id.slice(1),10)|0)+1);F.list.push(q);}
  return F;}
-if(typeof module!=='undefined')module.exports={FB_SPEC,FB_LAB,FB_RELICS,fbLayout,fbRot,fbFoot,fbPartHp,fbIntegrity,fbRepairCost,fbRefund,fbNewWorld,fbNewBase,fbItem,fbUnits,fbUsed,fbCat,fbFit,fbStash,fbContents,fbCheckPlace,fbApply,fbJoin,fbMirror,fbLoad};
+if(typeof module!=='undefined')module.exports={FB_SPEC,FB_LAB,FB_RELICS,FB_BOSSES,FB_TREE,FB_POS,FB_DEAL,fbLayout,fbRot,fbFoot,fbPartHp,fbIntegrity,fbRepairCost,fbRefund,fbNewWorld,fbNewBase,fbItem,fbUnits,fbUsed,fbCat,fbFit,fbStash,fbContents,fbCheckPlace,fbApply,fbJoin,fbMirror,fbLoad};
