@@ -62,11 +62,17 @@ const PAGE = [path.join(__dirname, 'index.html'), path.join(__dirname, 'public',
 // versión del juego: todos los jugadores de una sala y el servidor tienen que usar la misma
 const BUILD = PAGE ? (/const BUILD='(\w+)'/.exec(fs.readFileSync(PAGE, 'utf8')) || [])[1] || null : null;
 if (!BUILD) console.error('ATENCIÓN: falta index.html o es de otra versión. Sube la carpeta «servidor» completa.');
+
+const SOUND = /^\/sonidos\/((?:(?:armas|zombis|autos|helicoptero)\/)?([a-z0-9-]{1,60}\.ogg|LICENCIAS\.txt))$/;
+const oggs = d => { try { return fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? oggs(path.join(d, e.name)) : /\.ogg$/.test(e.name) ? 1 : 0), 0); } catch (e) { return 0; } }, SOUNDS = oggs(path.join(__dirname, 'sonidos')) || (fs.readdirSync(__dirname).filter(n => /\.ogg$/.test(n)).length);
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   if (u === '/health') { res.end('ok'); return; }
-  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
+  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, sonidos: SOUNDS, memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
   if (u === '/three.min.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' }); fs.createReadStream(path.join(__dirname, 'three.min.js')).on('error', () => res.end()).pipe(res); return; }
+  // sonidos: en su carpeta (sonidos/armas/pistola.ogg) o sueltos junto a server.js, que es como quedan al subirlos desde el teléfono
+  const so = SOUND.exec(u), sf = so && [path.join('sonidos', so[1]), path.join('sonidos', so[2]), so[2]].map(q => path.join(__dirname, q)).find(q => fs.existsSync(q));
+  if (sf) { res.writeHead(200, { 'Content-Type': so[2].endsWith('.ogg') ? 'audio/ogg' : 'text/plain; charset=utf-8', 'Content-Length': fs.statSync(sf).size, 'Cache-Control': so[2].endsWith('.ogg') ? 'public, max-age=31536000, immutable' : 'no-cache' }); fs.createReadStream(sf).on('error', () => res.end()).pipe(res); return; }
   if ((u === '/' || u === '/index.html') && PAGE) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     fs.createReadStream(PAGE).pipe(res); return;
@@ -217,7 +223,7 @@ const G = {
     const s = m.s; if (!Array.isArray(s) || s.length < 9 || !s.every(Number.isFinite)) return;
     p.s = [num(s[0], -1720, 1720), num(s[1], -5, 190), num(s[2], -1720, 1800), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0]; p.room.dirty = true; p.play = true;
   },
-  sh(p, m, r) { const n = Date.now(), v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0 }, p); },
+  sh(p, m, r) { const n = Date.now(), v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0, ...(m.q ? { q: 1 } : {}) }, p); },
   // fuego amigo: decide el servidor. Desactivado, no sale ningún daño entre jugadores
   hit(p, m, r) {
     const q = r.players.get(m.id), d = num(m.d, 0, 600); if (!r.ff || !(d > 0) || !q || q === p || !q.ws || !q.s || !p.s || (q.s[8] & 1) || (p.s[8] & 33)) return;
@@ -317,7 +323,7 @@ const G = {
       case 'dr': { const i = m.i | 0; if (i < 0 || i > 200) return; if (w.doors[i] === 2) return send(p, { t: 'x', k: 'db', i, from: 'srv' }); w.doors[i] = m.o ? 1 : 0; echo = true; saveSoon(r); break; }
       case 'el': if (!fin(m.v) || (m.i | 0) < 0 || (m.i | 0) > 200) return; w.elev[m.i | 0] = m.v = num(m.v, 0, 8); echo = true; break;
       case 'vh': { // vehículos: solo los mueve quien los conduce
-        const v = m.v; if (!Array.isArray(v) || typeof v[0] !== 'string' || !fin(...v.slice(1, 7)) || (!w.veh[v[0]] && Object.keys(w.veh).length >= 40)) return;
+        const v = m.v; if (!Array.isArray(v) || typeof v[0] !== 'string' || !fin(...v.slice(1, 7)) || (!w.veh[v[0]] && Object.keys(w.veh).length >= 60)) return;
         const d = r.drv.get(v[0]); if (d && d !== p.id) { if (v[7]) send(p, { t: 'x', k: 'vh', v: [...w.veh[v[0]].slice(0, 7), d], from: 'srv' }); return; }
         if (v[7]) { r.drv.set(v[0], p.id); v[7] = p.id; } else { r.drv.delete(v[0]); v[7] = null; }
         w.veh[v[0]] = [...v.slice(0, 7), null]; saveSoon(r); if (!v[1]) seatFree(r, v[0]); break; }

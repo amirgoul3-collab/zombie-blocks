@@ -1,0 +1,284 @@
+ZOMBIE BLOCKS · SONIDOS Y LICENCIAS
+
+66 archivos OGG Vorbis · 1.49 MB en total
+
+Todas las grabaciones permiten usarse en videojuegos, modificarse y volver a publicarse.
+· CC0 1.0 (dominio público, sin obligaciones): https://creativecommons.org/publicdomain/zero/1.0/
+· CC BY 3.0 (libre citando al autor): https://creativecommons.org/licenses/by/3.0/
+
+Los archivos del juego son montajes hechos a partir de esas grabaciones: recortados, mezclados, ecualizados,
+igualados de volumen y convertidos a OGG.
+
+De dónde se descargaron: de repositorios públicos de GitHub que vuelven a publicar esas grabaciones con su licencia.
+· Armas: github.com/buddingmonkey/FreeFirearmsSFXLibrary (The Free Firearm Sound Library, CC0)
+· Golpes e impactos: github.com/webdevcody/survive-the-night-fps y github.com/Fris0uman/CDDA-Soundpacks (carpeta CC-Sounds)
+· Paquetes de Kenney (Impact Sounds y Sci-fi Sounds): github.com/OmniTender-Systems/game-audio-assets
+· Derrape de tierra: github.com/KenneyNL/Starter-Kit-Racing
+· Motores: github.com/Jxstrr0/350Chev · Chirrido de neumáticos: github.com/AurumCarlos/mellow-road
+· Helicóptero: github.com/karolpiczak/ESC-50 (conjunto ESC-10, K. J. Piczak, CC BY 3.0) y github.com/webdevcody/survive-the-night-fps
+
+======================================================================
+ARMAS · 17 archivos · 319 KB
+======================================================================
+
+armas/aire-cuchillo.ogg — Cuchillo al aire
+   · «Knife swing», PorkMuncher · CC0 1.0 · https://freesound.org/people/PorkMuncher/sounds/263595/
+
+armas/aire-hacha.ogg — Hacha al aire
+   · «Swinging staff whoosh», Nightflame · CC0 1.0 · https://freesound.org/people/Nightflame/sounds/422513/
+
+armas/aire-katana.ogg — Katana y hojas grandes al aire
+   · «Swosh sword swing», qubodup · CC0 1.0 · https://freesound.org/people/qubodup/sounds/59992/
+   · «big_stabbing_swing», Danjocross · CC0 1.0 · https://freesound.org/people/Danjocross/sounds/507466/
+
+armas/aire-machete.ogg — Machete al aire
+   · «Swinging staff whoosh», Nightflame · CC0 1.0 · https://freesound.org/people/Nightflame/sounds/422513/
+   · «Fast whoosh», zapsplat.com · CC0 1.0 · https://freesound.org/people/zapsplat.com/sounds/719636/
+   · «Fast whoosh», zapsplat.com · CC0 1.0 · https://freesound.org/people/zapsplat.com/sounds/719637/
+   · «Whoosh», Sadiquecat · CC0 1.0 · https://freesound.org/people/Sadiquecat/sounds/855844/
+
+armas/aire-punos.ogg — Puño al aire
+   · «Whoosh / swing», Danjocross · CC0 1.0 · https://freesound.org/people/Danjocross/sounds/507470/
+
+armas/escopeta.ogg — Disparo de la escopeta
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Benelli Nova calibre 12 (O_18, O_19, O_21))
+
+armas/francotirador.ogg — Disparo del francotirador
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Tikka T3 y Mosin Nagant (W_26, M_19))
+   · «Sniper Rifle», SuperPhat · CC0 1.0 · https://freesound.org/people/SuperPhat/sounds/514228/ (eco largo)
+
+armas/laser.ogg — Pistola de láser mística
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (laserSmall_001/002, laserLarge_000/002/004)
+
+armas/pistola.ogg — Disparo de la pistola
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Walther PPQ 9 mm (X_38, X_41))
+
+armas/revolver.ogg — Disparo del revólver
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Smith & Wesson 642 (V_24, V_27))
+
+armas/rifle.ogg — Disparo del rifle
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (AR-15 5.56 (D_27, D_32))
+
+armas/silenciador-francotirador.ogg — Francotirador con silenciador
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Savage 10 .300 con silenciador (T_28, T_31))
+
+armas/silenciador-pistola.ogg — Pistola con silenciador
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Walther PPQ con silenciador (X_42, X_43))
+
+armas/silenciador-rifle.ogg — Rifle con silenciador
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Savage 10 .300 con silenciador (T_29, T_31))
+
+armas/silenciador-subfusil.ogg — Subfusil con silenciador
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Walther PPQ con silenciador (X_43, X_45))
+
+armas/subfusil.ogg — Disparo del subfusil (y ametralladora del helicóptero)
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Carl Gustav M45 9 mm (G_26, G_31))
+
+armas/torreta.ogg — Disparo de la torreta
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (PPSh (P_24, P_30))
+
+======================================================================
+ZOMBIS Y JEFES · 17 archivos · 411 KB
+======================================================================
+
+zombis/bala-cabeza.ogg — Bala en la cabeza de un zombi
+   · «Headshot», Pablobd · CC0 1.0 · https://freesound.org/people/Pablobd/sounds/511194/
+   · «Headshot sound», MadPanCake · CC0 1.0 · https://freesound.org/people/MadPanCake/sounds/660769/
+   · «Gore Impact», magnuswaker · CC0 1.0 · https://freesound.org/people/magnuswaker/sounds/641046/
+
+zombis/bala-carne.ogg — Bala contra un zombi
+   · «VisceralBulletImpacts», u1769092 · CC0 1.0 · https://freesound.org/people/u1769092/sounds/423301/
+
+zombis/bala-escudo.ogg — Bala contra el escudo del Antidisturbios
+   · «hit - metallic 01», Anthousai · CC0 1.0 · https://freesound.org/people/Anthousai/sounds/406562/
+   · «Repair_metal», zbig77 · CC0 1.0 · https://freesound.org/people/zbig77/sounds/244985/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactMetal_medium)
+
+zombis/golpe-cuchillo.ogg — Cuchillada a un zombi
+   · «small_stabbing_flesh», Podcapocalipsis · CC0 1.0 · https://freesound.org/people/Podcapocalipsis/sounds/521030/
+   · «Hitting in a Face», florianreichelt · CC0 1.0 · https://freesound.org/people/florianreichelt/sounds/460509/
+
+zombis/golpe-hacha.ogg — Hachazo a un zombi
+   · «Headshot», Pablobd · CC0 1.0 · https://freesound.org/people/Pablobd/sounds/511194/
+   · «Headshot sound», MadPanCake · CC0 1.0 · https://freesound.org/people/MadPanCake/sounds/660769/
+   · «Gore Impact», magnuswaker · CC0 1.0 · https://freesound.org/people/magnuswaker/sounds/641046/
+   · «big_stabbing_flesh», magnuswaker · CC0 1.0 · https://freesound.org/people/magnuswaker/sounds/528263/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_heavy)
+
+zombis/golpe-machete.ogg — Machete o katana contra un zombi
+   · «small_cutting_flesh», Mixedupmoviestuff · CC0 1.0 · https://freesound.org/people/Mixedupmoviestuff/sounds/179222/
+   · «big_stabbing_flesh», magnuswaker · CC0 1.0 · https://freesound.org/people/magnuswaker/sounds/522091/
+   · «Hitting in a Face», florianreichelt · CC0 1.0 · https://freesound.org/people/florianreichelt/sounds/460509/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactSoft_heavy)
+
+zombis/golpe-punos.ogg — Puñetazo a un zombi
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_medium)
+   · «unarmed_hit_flesh», deleted_user_7146007 · CC0 1.0 · https://freesound.org/people/deleted_user_7146007/sounds/383882/
+
+zombis/jefe-arena.ogg — Ankhar sale o se hunde en la arena
+   · «Pipe Bomb / Real explosion recording», modusmogulus · CC0 1.0 · https://freesound.org/people/modusmogulus/sounds/737321/
+   · «BODY FALL - V HVY - DIRT», leonelmail · CC0 1.0 · https://freesound.org/people/leonelmail/sounds/504626/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactSoft_heavy)
+
+zombis/jefe-fuego.ogg — Aliento de fuego de Cerbero
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (thrusterFire)
+   · «Fire Crackling 02», kingsrow · CC0 1.0 · https://freesound.org/people/kingsrow/sounds/181562/
+
+zombis/jefe-golpe.ogg — Golpe de un jefe
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_heavy)
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (explosionCrunch)
+   · «BODY FALL - V HVY - DIRT», leonelmail · CC0 1.0 · https://freesound.org/people/leonelmail/sounds/504626/
+
+zombis/jefe-hielo.ogg — Hielo del Yeti
+   · «Breaking a glass bottle», dasebr · CC0 1.0 · https://freesound.org/people/dasebr/sounds/212698/
+   · «Glass Shattering and Falling», 221Beimesche · CC0 1.0 · https://freesound.org/people/221Beimesche/sounds/336425/
+   · «breaking_glass_mirror», gladkiy · CC0 1.0 · https://freesound.org/people/gladkiy/sounds/276939/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactGlass_heavy, impactMining)
+
+zombis/jefe-mordida.ogg — Mordida de Cerbero y de Ankhar
+   · «bite_hit», MrPokephile · CC0 1.0 · https://freesound.org/people/MrPokephile/sounds/155973/
+   · «Headshot», Pablobd · CC0 1.0 · https://freesound.org/people/Pablobd/sounds/511194/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_heavy)
+
+zombis/jefe-proyectil.ogg — Impacto de los proyectiles de los jefes
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (explosionCrunch)
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactSoft_heavy)
+   · «VisceralBulletImpacts», u1769092 · CC0 1.0 · https://freesound.org/people/u1769092/sounds/423301/
+
+zombis/jefe-raices.ogg — Raíces y espinas del Árbol
+   · «Smash», egomassive · CC0 1.0 · https://freesound.org/people/egomassive/sounds/536777/
+   · «Wood Crash», benjaminpotter · CC0 1.0 · https://freesound.org/people/benjaminpotter/sounds/343164/
+   · «Locked door being forced open», Talitha5 · CC0 1.0 · https://freesound.org/people/Talitha5/sounds/262538/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactWood_heavy)
+
+zombis/jefe-remolino.ogg — Remolino de arena de Ankhar
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (thrusterFire)
+
+zombis/jefe-suelo.ogg — Golpe de un jefe contra el suelo
+   · «Rock/concrete smash», magnuswaker · CC0 1.0 · https://freesound.org/people/magnuswaker/sounds/522099/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactMining)
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (lowFrequency_explosion)
+   · «explosion_big», derplayer · CC0 1.0 · https://freesound.org/people/derplayer/sounds/587193/
+   · «Real explosion recording», modusmogulus · CC0 1.0 · https://freesound.org/people/modusmogulus/sounds/784163/
+
+zombis/zombi-golpea.ogg — Zombi que golpea a un jugador
+   · «Hitting in a Face», florianreichelt · CC0 1.0 · https://freesound.org/people/florianreichelt/sounds/460509/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_medium)
+   · «bite_hit», MrPokephile · CC0 1.0 · https://freesound.org/people/MrPokephile/sounds/155973/
+
+======================================================================
+AUTOMÓVILES · 25 archivos · 549 KB
+======================================================================
+
+autos/motor-apagado.ogg — Apagado del motor
+   · «engine stop», GiocoSound · CC0 1.0 · https://freesound.org/people/GiocoSound/sounds/401553/
+
+autos/atropello.ogg — Atropello de un zombi
+   · «BODY FALL - V HVY - DIRT», leonelmail · CC0 1.0 · https://freesound.org/people/leonelmail/sounds/504626/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPunch_heavy)
+   · «hit_vehicle», Halleck · CC BY 3.0 · https://freesound.org/people/Halleck/sounds/121621/
+
+autos/choque-fuerte.ogg — Choque fuerte
+   · «hit_vehicle», Halleck · CC BY 3.0 · https://freesound.org/people/Halleck/sounds/121621/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPlate_heavy)
+   · «Glass Shattering and Falling», 221Beimesche · CC0 1.0 · https://freesound.org/people/221Beimesche/sounds/336425/
+
+autos/choque-leve.ogg — Choque leve
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPlate_heavy, impactMetal_heavy)
+
+autos/encendido-auto.ogg — Encendido de autos y camionetas
+   · «Car Ignition Key - Engine Starting», RutgerMuller · CC0 1.0 · https://freesound.org/people/RutgerMuller/sounds/50898/
+
+autos/encendido-deportivo.ogg — Encendido de los deportivos (3 variantes)
+   · «Car Ignition Key - Engine Starting», RutgerMuller · CC0 1.0 · https://freesound.org/people/RutgerMuller/sounds/50898/
+   · «Ferrari 360 Spider engine», PritzProductions · CC0 1.0 · https://freesound.org/people/PritzProductions/sounds/241083/
+   · «Lamborghini Huracan EVO start-up and idle», JaimeLopes · CC0 1.0 · https://freesound.org/people/JaimeLopes/sounds/564373/
+   · «Toyota Supra on a chassis dyno with turbo», editboy23 · CC0 1.0 · https://freesound.org/people/editboy23/sounds/496171/
+
+autos/encendido-diesel.ogg — Encendido de las 4x4 diésel
+   · «Ram 3500 5.9 Cummins startup and idle», Therancher01 · CC0 1.0 · https://freesound.org/people/Therancher01/sounds/610771/
+
+autos/freno-asfalto.ogg — Frenazo en carretera
+   · «tyre squeal», audible-edge · CC0 1.0 · https://freesound.org/people/audible-edge/sounds/71739/
+
+autos/freno-tierra.ogg — Frenazo fuera de la carretera
+   · «skid (Starter Kit Racing)», Landeplage / Kenney · CC0 1.0 · https://github.com/KenneyNL/Starter-Kit-Racing
+
+autos/motor-4x4-1.ogg — Motor en marcha: 4x4 1
+   · «Straight-piped Jeep inline six after start-up», dudebrobrodude · CC0 1.0 · https://freesound.org/people/dudebrobrodude/sounds/466715/
+
+autos/motor-auto-1.ogg — Motor en marcha: auto 1
+   · «Chevrolet Lacetti 1.4 start and idle», AlexanderChe · CC0 1.0 · https://freesound.org/people/AlexanderChe/sounds/362942/
+
+autos/motor-auto-2.ogg — Motor en marcha: auto 2
+   · «Peugeot 308 acceleration/idle close to the exhaust», Nox_Sound · CC0 1.0 · https://freesound.org/people/Nox_Sound/sounds/522221/
+
+autos/motor-auto-3.ogg — Motor en marcha: auto 3
+   · «Scion FR-S on a DynoJet», dezoris · CC0 1.0 · https://freesound.org/people/dezoris/sounds/183654/
+
+autos/motor-camioneta-1.ogg — Motor en marcha: camioneta 1
+   · «Chevrolet Caprice V8 at different speeds», romanholtwick · CC0 1.0 · https://freesound.org/people/romanholtwick/sounds/391671/
+
+autos/motor-camioneta-2.ogg — Motor en marcha: camioneta 2
+   · «Ford 460 big-block V8 rev», Henaway · CC0 1.0 · https://freesound.org/people/Henaway/sounds/127980/
+
+autos/motor-camioneta-3.ogg — Motor en marcha: camioneta 3
+   · «Holden V8 dyno run-up», Ears68 · CC0 1.0 · https://freesound.org/people/Ears68/sounds/177184/
+
+autos/motor-deportivo-turbo-1.ogg — Motor en marcha: deportivo turbo 1
+   · «BMW 320 (1988) engine», ninebilly · CC0 1.0 · https://freesound.org/people/ninebilly/sounds/173005/
+
+autos/motor-deportivo-turbo-2.ogg — Motor en marcha: deportivo turbo 2
+   · «Toyota Supra on a chassis dyno with turbo», editboy23 · CC0 1.0 · https://freesound.org/people/editboy23/sounds/496171/
+
+autos/motor-deportivo-v10-1.ogg — Motor en marcha: deportivo v10 1
+   · «Lamborghini Huracan EVO start-up and idle», JaimeLopes · CC0 1.0 · https://freesound.org/people/JaimeLopes/sounds/564373/
+
+autos/motor-deportivo-v10-2.ogg — Motor en marcha: deportivo v10 2
+   · «Lamborghini Huracan EVO start-up and idle», JaimeLopes · CC0 1.0 · https://freesound.org/people/JaimeLopes/sounds/564373/
+
+autos/motor-deportivo-v8-1.ogg — Motor en marcha: deportivo v8 1
+   · «Ferrari 360 Spider engine», PritzProductions · CC0 1.0 · https://freesound.org/people/PritzProductions/sounds/241083/
+
+autos/motor-deportivo-v8-2.ogg — Motor en marcha: deportivo v8 2
+   · «Ferrari 360 Spider engine», PritzProductions · CC0 1.0 · https://freesound.org/people/PritzProductions/sounds/241083/
+
+autos/motor-deportivo-v8-3.ogg — Motor en marcha: deportivo v8 3
+   · «Ferrari 360 Spider engine», PritzProductions · CC0 1.0 · https://freesound.org/people/PritzProductions/sounds/241083/
+
+autos/motor-diesel-1.ogg — Motor en marcha: diesel 1
+   · «Ram 3500 5.9 Cummins startup and idle», Therancher01 · CC0 1.0 · https://freesound.org/people/Therancher01/sounds/610771/
+
+autos/motor-diesel-2.ogg — Motor en marcha: diesel 2
+   · «VW New Beetle TDI diesel», Evilmikie · CC0 1.0 · https://freesound.org/people/Evilmikie/sounds/448217/
+
+======================================================================
+HELICÓPTERO · 7 archivos · 246 KB
+======================================================================
+
+helicoptero/heli-apagado.ogg — Apagado del helicóptero
+   · «helicopter take off distance.wav», bwav · CC0 1.0 · https://freesound.org/people/bwav/sounds/68630/
+   · «Helicopter - inside - Takeoff», senorstudy · CC0 1.0 · https://freesound.org/people/senorstudy/sounds/177957/
+   · «Helicopter Rotor Loop», qubodup · CC0 1.0 · https://freesound.org/people/qubodup/sounds/187681/
+
+helicoptero/heli-aterrizaje.ogg — Aterrizaje
+   · «Helicopter landing», peridactyloptrix · CC0 1.0 · https://freesound.org/people/peridactyloptrix/sounds/188822/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactPlate_heavy, impactSoft_heavy)
+
+helicoptero/heli-despegue.ogg — Despegue
+   · «Small Helicopter Takes Off», senorstudy · CC0 1.0 · https://freesound.org/people/senorstudy/sounds/172649/
+
+helicoptero/heli-encendido.ogg — Encendido del helicóptero
+   · «helicopter take off distance.wav», bwav · CC0 1.0 · https://freesound.org/people/bwav/sounds/68630/
+   · «Helicopter - inside - Takeoff», senorstudy · CC0 1.0 · https://freesound.org/people/senorstudy/sounds/177957/
+   · «Helicopter Rotor Loop», qubodup · CC0 1.0 · https://freesound.org/people/qubodup/sounds/187681/
+
+helicoptero/heli-helices.ogg — Hélices de cerca
+   · «Helicopter Rotor Loop», qubodup · CC0 1.0 · https://freesound.org/people/qubodup/sounds/187681/
+
+helicoptero/heli-helices-lejos.ogg — Hélices de lejos
+   · «helicopter.wav», soundingoffagain · CC0 1.0 · https://freesound.org/people/soundingoffagain/sounds/150979/
+
+helicoptero/heli-motor.ogg — Turbina durante el vuelo
+   · «helicopter take off distance.wav», bwav · CC0 1.0 · https://freesound.org/people/bwav/sounds/68630/
+   · «Helicopter - inside - Takeoff», senorstudy · CC0 1.0 · https://freesound.org/people/senorstudy/sounds/177957/
