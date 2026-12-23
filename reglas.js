@@ -12,7 +12,7 @@ const FB_POS={perro:[-1180,60],yeti:[1180,-60],gusano:[0,1512]};
 const FB_DEAL={perro:{1:{money:200},2:{dmg:.75},3:{hp:.8},4:{dmg:1.15,spd:1.06,money:100}},
  yeti:{1:{money:200},2:{hp:1.25,money:400,gun:1},3:{hp:.75},4:{hp:.82},6:{dmg:1.15,spd:1.06,money:100}},
  gusano:{1:{money:300},2:{dmg:.75},3:{hp:.8},4:{dmg:1.15,spd:1.06,money:150},5:{dmg:1.2,spd:1.08},9:{}}};
-const FB_GUNS=[0,1,2,3,4,5,6,9,10,11],FB_AMMO={0:0,1:1,2:0,3:3,4:4,6:6},FB_SUP=['raw','cooked','dirty','clean','kit','med'],FB_ACC=['scope','scope4','ext','grip'];
+const FB_GUNS=[0,1,2,3,4,5,6,9,10,11],FB_AMMO={0:0,1:1,2:0,3:3,4:4,6:6},FB_SUP=['raw','cooked','dirty','clean','kit','med'],FB_ACC=['scope','scope4','ext','grip','sil'];
 // valle del castillo: se puede construir, menos cerca de la muralla
 const FB_VAL=[640,1650,-1640],FB_CAS=[880,-850,96,86];
 const FB_LIM=548,FB_LIMX=1665,FB_RIVER=360,FB_DSX=556,FB_DSZ=1640;
