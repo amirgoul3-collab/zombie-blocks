@@ -1,6 +1,6 @@
 ZOMBIE BLOCKS · SONIDOS Y LICENCIAS
 
-66 archivos OGG Vorbis · 1.49 MB en total
+71 archivos OGG Vorbis · 1.60 MB en total
 
 Todas las grabaciones permiten usarse en videojuegos, modificarse y volver a publicarse.
 · CC0 1.0 (dominio público, sin obligaciones): https://creativecommons.org/publicdomain/zero/1.0/
@@ -11,6 +11,7 @@ igualados de volumen y convertidos a OGG.
 
 De dónde se descargaron: de repositorios públicos de GitHub que vuelven a publicar esas grabaciones con su licencia.
 · Armas: github.com/buddingmonkey/FreeFirearmsSFXLibrary (The Free Firearm Sound Library, CC0)
+· Ballesta, lanzagranadas y explosiones: github.com/Fris0uman/CDDA-Soundpacks (carpeta CC-Sounds)
 · Golpes e impactos: github.com/webdevcody/survive-the-night-fps y github.com/Fris0uman/CDDA-Soundpacks (carpeta CC-Sounds)
 · Paquetes de Kenney (Impact Sounds y Sci-fi Sounds): github.com/OmniTender-Systems/game-audio-assets
 · Derrape de tierra: github.com/KenneyNL/Starter-Kit-Racing
@@ -18,7 +19,7 @@ De dónde se descargaron: de repositorios públicos de GitHub que vuelven a publ
 · Helicóptero: github.com/karolpiczak/ESC-50 (conjunto ESC-10, K. J. Piczak, CC BY 3.0) y github.com/webdevcody/survive-the-night-fps
 
 ======================================================================
-ARMAS · 17 archivos · 319 KB
+ARMAS · 22 archivos · 435 KB
 ======================================================================
 
 armas/aire-cuchillo.ogg — Cuchillo al aire
@@ -40,12 +41,35 @@ armas/aire-machete.ogg — Machete al aire
 armas/aire-punos.ogg — Puño al aire
    · «Whoosh / swing», Danjocross · CC0 1.0 · https://freesound.org/people/Danjocross/sounds/507470/
 
+armas/ballesta.ogg — Disparo de la ballesta
+   · «bow», Hanbaal · CC0 1.0 · https://freesound.org/people/Hanbaal/sounds/178872/
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactWood_heavy, impactMetal_medium)
+
+armas/ballesta-tensar.ogg — La ballesta se tensa otra vez
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactMetal_medium, impactPlank_medium)
+
 armas/escopeta.ogg — Disparo de la escopeta
    · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Benelli Nova calibre 12 (O_18, O_19, O_21))
+
+armas/explosion.ogg — Explosión de una granada
+   · «Explosion», unfa · CC0 1.0 · https://freesound.org/people/unfa/sounds/352143/
+   · «Explosion», j1987 · CC0 1.0 · https://freesound.org/people/j1987/sounds/140727/
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (explosionCrunch, lowFrequency_explosion)
+   · «Smash», egomassive · CC0 1.0 · https://freesound.org/people/egomassive/sounds/536777/
 
 armas/francotirador.ogg — Disparo del francotirador
    · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Tikka T3 y Mosin Nagant (W_26, M_19))
    · «Sniper Rifle», SuperPhat · CC0 1.0 · https://freesound.org/people/SuperPhat/sounds/514228/ (eco largo)
+
+armas/lanzagranadas.ogg — Disparo del lanzagranadas
+   · «launcher», LeMudCrab · CC0 1.0 · https://freesound.org/people/LeMudCrab/sounds/163458/
+   · «The Free Firearm Sound Library», Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney · CC0 1.0 · https://github.com/buddingmonkey/FreeFirearmsSFXLibrary (Benelli Nova calibre 12 (O_18, O_19, O_21))
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (lowFrequency_explosion)
+   · «Impact Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/impact-sounds (impactMetal_heavy)
+
+armas/lanzallamas.ogg — Chorro del lanzallamas
+   · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (thrusterFire)
+   · «Fire Crackling 02», kingsrow · CC0 1.0 · https://freesound.org/people/kingsrow/sounds/181562/
 
 armas/laser.ogg — Pistola de láser mística
    · «Sci-fi Sounds», Kenney (kenney.nl) · CC0 1.0 · https://kenney.nl/assets/sci-fi-sounds (laserSmall_001/002, laserLarge_000/002/004)

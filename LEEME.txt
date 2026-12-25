@@ -1,22 +1,63 @@
-ZOMBIE BLOCKS - SERVIDOR MULTIJUGADOR (fases 2-4)
+ZOMBIE BLOCKS - SERVIDOR MULTIJUGADOR
+=====================================
 
-Requisitos: Node.js 18 o superior. No hay que instalar paquetes.
+QUÉ HAY AQUÍ
+  index.html     El juego completo.
+  server.js      El servidor: salas de hasta 6 jugadores.
+  mundo.js       El mundo de cada sala (zombis, hordas, jefes) corre en el servidor.
+  reglas.js      Reglas de bases, jefes y cofres.
+  cuentas.js     Cuentas con correo y clave (usa Firebase, que es gratis).
+  reglas-firebase.txt  Texto para pegar en Firebase cuando actives las cuentas.
+  three.min.js   El motor 3D.
+  *.ogg          Los sonidos. LICENCIAS.txt dice de dónde sale cada uno.
+  package.json   Lo que Render necesita instalar.
+  Todos los archivos pueden ir sueltos, sin carpetas.
 
-1) Arrancar:   cd zb-server   y luego   node server.js
-   (puerto 8080; se cambia con la variable PORT)
+EN RENDER
+  Build Command:  npm install
+  Start Command:  node server.js
+  Para actualizar: sube los archivos a GitHub y en Render pulsa
+  "Manual Deploy" y luego "Deploy latest commit".
+  Hazlo cuando nadie esté jugando: el servidor se reinicia.
+  Para ver qué versión está puesta, abre tu página y agrega /estado al final.
 
-2) Jugar: abre en el navegador  http://TU-IP:8080/
-   El servidor entrega el juego (archivo index.html, junto a server.js o dentro de public/) y la conexion se configura sola.
-   En el mismo PC: http://localhost:8080/ . En tu red local tus amigos usan la IP de tu PC.
+CÓMO SE JUEGA EN GRUPO
+  Uno toca MULTIJUGADOR y CREAR PARTIDA, y pasa a la sala de espera. Con
+  "INVITAR" manda un enlace o el código de la sala. Cada quien elige su clase,
+  su arma y sus bailes, y toca ESTOY LISTO. El anfitrión empieza la partida.
+  Los que lleguen tarde también pueden entrar.
 
-3) Por internet: sube esta carpeta a un servicio con Node.js (Render, Railway, Fly.io, un VPS).
-   Tus amigos abren la direccion https:// que te de el servicio. Nada mas.
+EN UNA COMPUTADORA
+  npm install
+  node server.js
+  y abre http://localhost:8080
 
-Tambien puedes abrir el archivo .html suelto: en MULTIJUGADOR escribe la direccion del servidor
-(ws://TU-IP:8080 o wss://tu-servicio).
+CUENTAS CON CORREO Y CLAVE
+  Mientras no conectes Firebase, el juego funciona igual que antes: sin
+  cuentas, y el progreso se guarda solo en cada teléfono.
+  Para activarlas pon una de estas dos cosas:
+    1) En Render, en "Environment", dos variables:
+         FIREBASE_API_KEY      el apiKey de tu proyecto
+         FIREBASE_PROJECT_ID   el projectId de tu proyecto
+    2) O un archivo cuentas.json junto a server.js con el bloque
+       firebaseConfig que te da Firebase.
+  Esos dos datos no son secretos. La seguridad la dan las reglas del archivo
+  reglas-firebase.txt, que se pegan en Firestore, pestaña "Rules".
+  Con las cuentas activadas:
+    - Cada quien se registra con su correo, y puede recuperar la clave.
+    - El dinero, los niveles de cada clase, las evoluciones, las bases y la
+      partida guardada van con su cuenta, aunque cambie de teléfono.
+    - Las partidas multijugador se guardan solas y se pueden continuar otro
+      día. Si salen todos en plena horda, vuelven al principio de esa horda.
+      Si ya la habían superado, vuelven al momento en que terminó, con su
+      base y todo lo que habían ganado.
+    - Si el servidor se reinicia mientras juegan, todos vuelven solos a la
+      partida.
 
-Dentro de la partida: escribe /salir en el chat para abandonar la sala.
-
-Variables opcionales: PORT, MAX_PLAYERS (4 por defecto, max 16), GRACE_MS (tiempo para reconectar),
-MAX_ROOMS, MAX_PER_IP, ALLOWED_ORIGINS. Estado: http://TU-SERVIDOR/health
-Al actualizar el juego, reemplaza index.html por la nueva version.
+OPCIONES (variables de entorno)
+  PORT        Puerto. Render lo pone solo; en tu computadora es 8080.
+  MAX_SALAS   Cuántas salas pueden jugar a la vez. Si no la pones, el
+              servidor lo calcula según la memoria que tenga.
+  DATA_DIR    Carpeta donde se guardan las salas. Por defecto, "datos".
+              En el plan gratis de Render esa carpeta se borra cuando el
+              servidor se duerme: por eso conviene activar las cuentas.

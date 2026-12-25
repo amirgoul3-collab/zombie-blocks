@@ -5,7 +5,8 @@
    aplican una sola vez y se reparten a todos. La partida se guarda en la carpeta «datos». */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws'), { Worker } = require('worker_threads');
-const R = require('./reglas.js');
+const R = require('./reglas.js'), zlib = require('zlib');
+let CTA = { on: false, config: () => ({}) }; try { CTA = require('./cuentas.js'); } catch (e) { console.error('Cuentas apagadas:', e.message); }
 const PORT = process.env.PORT || 8080, MAX = 6, GRACE = 120000, HOST_GONE = 20000, QUIET = 15000;
 // cuántos mundos caben en la memoria de este servidor (se puede fijar con MAX_SALAS)
 const MEM = Math.min(require('os').totalmem(), (process.constrainedMemory && process.constrainedMemory()) || Infinity) / 1048576, MAX_WORLDS = Number(process.env.MAX_SALAS) || Math.max(1, Math.min(40, Math.floor((MEM - 90) / 170)));
@@ -68,7 +69,8 @@ const oggs = d => { try { return fs.readdirSync(d, { withFileTypes: true }).redu
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   if (u === '/health') { res.end('ok'); return; }
-  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, sonidos: SOUNDS, memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
+  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, sonidos: SOUNDS, cuentas: CTA.on ? 'activadas' : 'apagadas', memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
+  if (u === '/cuenta') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(CTA.config())); return; }
   if (u === '/three.min.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' }); fs.createReadStream(path.join(__dirname, 'three.min.js')).on('error', () => res.end()).pipe(res); return; }
   // sonidos: en su carpeta (sonidos/armas/pistola.ogg) o sueltos junto a server.js, que es como quedan al subirlos desde el teléfono
   const so = SOUND.exec(u), sf = so && [path.join('sonidos', so[1]), path.join('sonidos', so[2]), so[2]].map(q => path.join(__dirname, q)).find(q => fs.existsSync(q));
@@ -85,17 +87,18 @@ const num = (v, a, b, d = 0) => Number.isFinite(v) ? Math.max(a, Math.min(b, v))
 const send = (p, o) => { if (p && p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); };
 const cast = (r, o, except) => { const s = typeof o === 'string' ? o : JSON.stringify(o); for (const p of r.players.values()) if (p !== except && p.ws && p.ws.readyState === 1) p.ws.send(s); };
 const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Jugador';
-const charOf = c => num(Math.trunc(Number(c)), 0, 5);
+const charOf = c => num(Math.trunc(Number(c)), 0, 6);
 
 /* ----- guardado en disco: una sala = un archivo ----- */
 const file = code => path.join(DATA_DIR, code + '.json');
 const newWorld = () => ({ taken: {}, loot: {}, partial: {}, doors: {}, wrecks: [], veh: {}, camp: null, elev: {}, tm: null });
-function makeRoom(code, seed) { return { code, seed, started: false, ff: false, marks: [], mk: 0, players: new Map(), host: null, owner: null, hl: null, sim: null, snap: null, simN: 0, simT: 0, drv: new Map(), pas: new Map(), hum: new Map(), asks: new Map(), world: newWorld(), fb: R.fbNewWorld(), prog: {}, inbox: {}, seq: 0, claims: new Map(), rids: new Map(), saveT: null, emptyT: 0 }; }
+const newEp = () => Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); // marca del mundo: cambia cuando la sala vuelve a un punto guardado
+function makeRoom(code, seed) { return { code, seed, started: false, ff: false, marks: [], mk: 0, players: new Map(), host: null, owner: null, hl: null, sim: null, snap: null, simN: 0, simT: 0, drv: new Map(), pas: new Map(), hum: new Map(), asks: new Map(), world: newWorld(), fb: R.fbNewWorld(), prog: {}, inbox: {}, seq: 0, claims: new Map(), rids: new Map(), saveT: null, emptyT: 0, sid: code + '-' + crypto.randomBytes(4).toString('hex'), uids: [], gente: {}, tks: new Map(), ck: null, ckw: new Set(), preT: 0, ep: newEp() }; }
 function save(r) {
   clearTimeout(r.saveT); r.saveT = null;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    const d = { v: 1, code: r.code, seed: r.seed, started: r.started, ff: r.ff, marks: r.marks, mk: r.mk, world: r.world, fb: r.fb, prog: r.prog, inbox: r.inbox, seq: r.seq, rids: [...r.rids], owner: r.owner, snap: r.snap };
+    const d = { v: 1, code: r.code, seed: r.seed, started: r.started, ff: r.ff, marks: r.marks, mk: r.mk, world: r.world, fb: r.fb, prog: r.prog, inbox: r.inbox, seq: r.seq, rids: [...r.rids], owner: r.owner, snap: r.snap, sid: r.sid, uids: r.uids, gente: r.gente, ep: r.ep, on: r.players.size };
     fs.writeFileSync(file(r.code) + '.tmp', JSON.stringify(d)); fs.renameSync(file(r.code) + '.tmp', file(r.code));
   } catch (e) { console.error('no se pudo guardar la sala', r.code, e.message); }
 }
@@ -104,16 +107,73 @@ function getRoom(c) {
   const code = String(c || '').toUpperCase(); if (rooms.has(code)) return rooms.get(code); if (!CODE.test(code)) return null;
   let d; try { d = JSON.parse(fs.readFileSync(file(code), 'utf8')); } catch (e) { return null; }
   const r = makeRoom(code, d.seed); r.started = !!d.started; r.ff = !!d.ff; r.marks = Array.isArray(d.marks) ? d.marks : []; r.mk = d.mk | 0; r.seq = d.seq | 0;
-  Object.assign(r.world, d.world); r.fb = R.fbLoad(d.fb); r.prog = d.prog || {}; r.inbox = d.inbox || {}; r.rids = new Map(Array.isArray(d.rids) ? d.rids : []); r.owner = d.owner || null; r.snap = d.snap || null; r.emptyT = Date.now(); rooms.set(code, r); return r;
+  Object.assign(r.world, d.world); r.fb = R.fbLoad(d.fb); r.prog = d.prog || {}; r.inbox = d.inbox || {}; r.rids = new Map(Array.isArray(d.rids) ? d.rids : []); r.owner = d.owner || null; r.snap = d.snap || null; r.emptyT = Date.now(); if (d.sid) r.sid = d.sid; if (d.ep) r.ep = String(d.ep); r.uids = Array.isArray(d.uids) ? d.uids : []; r.gente = d.gente || {}; try { r.ck = JSON.parse(fs.readFileSync(file(code) + '.ck', 'utf8')); } catch (e) {} try { r.vivo = d.on ? fs.statSync(file(code)).mtimeMs : 0; } catch (e) {} rooms.set(code, r); return r;
 }
-try { for (const f of fs.readdirSync(DATA_DIR)) { const p = path.join(DATA_DIR, f); if (/\.json(\.tmp)?$/.test(f) && Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); } } catch (e) {}
+try { for (const f of fs.readdirSync(DATA_DIR)) { const p = path.join(DATA_DIR, f); if (/\.json(\.tmp|\.ck)?$/.test(f) && Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); } } catch (e) {}
 function flush() { for (const r of rooms.values()) if (r.saveT || r.sim) save(r); }
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { flush(); process.exit(0); });
+let bye = false; for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => {
+  if (bye) return; bye = true; flush(); if (!CTA.on) process.exit(0); server.close(); for (const r of rooms.values()) if (r.players.size) ckPre(r);
+  Promise.race([Promise.allSettled([...rooms.values()].map(r => r.upP)), new Promise(z => setTimeout(z, 8000))]).then(() => process.exit(0));
+});
 
+/* ----- puntos de guardado: al empezar y al terminar cada horda -----
+   Si se van todos en plena horda, la partida sigue desde el principio de esa horda. Si ya la habían superado,
+   el reloj vuelve al momento en que terminó, aunque hubiera pasado un día, pero nadie pierde nada: bases,
+   cofres, jefes, cosas y dinero se quedan como estaban al irse. Antes de la primera horda se guarda tal cual. */
+const pack = o => zlib.deflateRawSync(JSON.stringify(o)).toString('base64'), unpack = s => JSON.parse(zlib.inflateRawSync(Buffer.from(String(s), 'base64'), { maxOutputLength: 12e6 }).toString());
+const ckFile = r => { try { fs.writeFileSync(file(r.code) + '.ck', JSON.stringify(r.ck)); } catch (e) { console.error('no se pudo guardar el punto', r.code, e.message); } };
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [];
+function ckStart(r, m) { cast(r, { t: 'ckq' }); clearTimeout(r.ckT); r.ckT = setTimeout(() => ckDone(r, m.f === 'fin' ? 'fin' : 'ini', m.n | 0, m.d | 0, m.s), 1800); }
+function ckDone(r, f, n, d, snap, q) {
+  if (rooms.get(r.code) !== r) return;
+  r.ck = { f, n, d, q, t: Date.now(), z: pack({ seed: r.seed, ff: r.ff, marks: r.marks, mk: r.mk, world: r.world, fb: r.fb, prog: r.prog, inbox: r.inbox, seq: r.seq, owner: r.owner, gente: r.gente, snap }) }; save(r); ckFile(r);
+  if (f !== 'pre' && !q) cast(r, { t: 'ck', f, n }); ckUp(r);
+}
+// horda superada: el mundo de ahora mismo con el reloj en el momento en que terminó
+const ckFin = r => {
+  const c = r.ck, s = r.snap; if (!c || c.f !== 'fin' || !s || s.hd || (s.hn | 0) !== c.n) return null; let a; try { a = unpack(c.z).snap; } catch (e) {}
+  return a ? { ...s, h: a.h, n: a.n, hn: a.hn, w: a.w, wr: a.wr, hd: null, q: [] } : null;
+};
+// fuera de las hordas se va guardando lo que haya en ese momento
+const ckPre = r => {
+  if (!r.started || !r.snap) return;
+  if (!r.ck || r.ck.f === 'pre') { if (CTA.on) { r.preT = Date.now(); ckDone(r, 'pre', 0, Math.floor((+r.snap.h || 0) / 24) + 1, r.snap); } return; }
+  const s = ckFin(r); if (s) { r.preT = Date.now(); ckDone(r, 'fin', r.ck.n, r.ck.d, s, 1); }
+};
+const ckToks = r => { const n = Date.now() + 20000; return r.uids.map(u => r.tks.get(u)).filter(t => t && t.e > n).map(t => t.tk); };
+async function ckSend(r, c) {
+  const o = { codigo: r.code, horda: c.n, fase: c.f, dia: c.d, t: c.t, version: BUILD, nombres: r.uids.map(u => r.gente[pidOf('u:' + u)] || 'Jugador'), miembros: r.uids, d: c.z }; let last = Error('nadie con la sesión al día');
+  for (let k = 0; k < 2; k++) { for (const tk of ckToks(r)) try { return await CTA.guardar(r.sid, o, tk); } catch (e) { last = e; if (e.http !== 403) throw e; } if (last.http !== 403) break; r.sid = r.code + '-' + crypto.randomBytes(4).toString('hex'); }
+  throw last; // con 403 en todos los pases se intenta una vez como partida nueva
+}
+function ckUp(r, k = 0) {
+  const c = r.ck; clearTimeout(r.upT); if (!CTA.on || !c || !r.uids.length) return;
+  return r.upP = ckSend(r, c).then(() => { c.up = 1; if (c.f !== 'pre') cast(r, { t: 'ck', f: c.f, n: c.n, up: 1, q: c.q }); }, e => {
+    console.error('guardar partida', r.code, e.message); if (k < 6 && r.ck === c) r.upT = setTimeout(() => ckUp(r, k + 1), [2e3, 8e3, 3e4, 9e4, 24e4, 6e5][k]); if (k === 1 && c.f !== 'pre' && !c.q) cast(r, { t: 'ck', f: c.f, n: c.n, up: 0 });
+  });
+}
+// apaga el mundo y suelta lo que tenían a medias; cada quien recupera lo suyo al entrar
+function ckOff(r) { if (r.sim) { const S = r.sim; r.sim = null; S.w.terminate(); } r.simT = r.simN = 0; r.hl = null; for (const k of ['hum', 'claims', 'drv', 'pas']) r[k].clear(); r.ckw = new Set(Object.keys(r.prog)); console.log('sala', r.code, '· sigue desde', r.ck.f === 'pre' ? 'antes de la primera horda' : (r.ck.f === 'fin' ? 'el final' : 'el principio') + ' de la horda ' + r.ck.n); }
+// todo vuelve al punto guardado
+function ckApply(r) {
+  const c = r.ck; let s; try { s = unpack(c.z); } catch (e) { console.error('punto dañado', r.code, e.message); return false; } if (!s || typeof s !== 'object') return false; const w = obj(s.world);
+  r.world = { ...newWorld(), taken: obj(w.taken), loot: obj(w.loot), partial: obj(w.partial), doors: obj(w.doors), wrecks: arr(w.wrecks).slice(0, 200), veh: obj(w.veh), camp: arr(w.camp).length ? w.camp : null, elev: obj(w.elev) };
+  r.fb = R.fbLoad(s.fb); r.prog = obj(s.prog); r.inbox = obj(s.inbox); r.seq = Math.max(r.seq, s.seq | 0); r.marks = arr(s.marks).slice(0, 12); r.mk = Math.max(r.mk, s.mk | 0); r.snap = s.snap || null; r.rids.clear(); r.ep = newEp(); ckOff(r); return true;
+}
+// alguien vuelve a una sala de la que se habían ido todos; si solo fue el servidor, que se reinició un momento, siguen donde estaban
+const revive = r => {
+  if (r.players.size || !r.started || !r.ck || r.ck.f === 'pre') return; const v = r.vivo; r.vivo = 0; if (v && Date.now() - v < GRACE) return;
+  const s = ckFin(r); if (!s) return void ckApply(r); r.snap = s; r.world.tm = null; ckOff(r);
+};
+function fromCloud(id, g) {
+  let s; try { s = unpack(g.d); } catch (e) { return null; } if (!s || !Number.isInteger(s.seed) || s.seed < 1 || s.seed > 2147483646) return null;
+  const code = CODE.test(g.codigo) && !rooms.has(g.codigo) ? g.codigo : newCode(), r = makeRoom(code, s.seed); r.started = true; r.sid = id; r.uids = g.miembros.slice(0, 40); r.gente = obj(s.gente); r.owner = typeof s.owner === 'string' ? s.owner : null; r.ff = !!s.ff;
+  r.ck = { f: ['ini', 'fin'].includes(g.fase) ? g.fase : 'pre', n: g.horda, d: g.dia, t: g.t, z: g.d, up: 1 }; if (!ckApply(r)) return null; r.emptyT = r.preT = r.vivo = Date.now(); rooms.set(code, r); save(r); ckFile(r); return r;
+}
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 5 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c) || fs.existsSync(file(c))); return c; }
 function roomMsg(r) {
   return { t: 'room', code: r.code, seed: r.seed, started: r.started, ff: r.ff, max: MAX, host: r.host, marks: r.marks,
-    players: [...r.players.values()].map(p => ({ id: p.id, name: p.name, char: p.char, col: p.col, connected: !!p.ws, host: p.id === r.host })) };
+    players: [...r.players.values()].map(p => ({ id: p.id, name: p.name, char: p.char, col: p.col, connected: !!p.ws, host: p.id === r.host, l: p.lob || null, pl: p.play ? 1 : 0 })) };
 }
 const pushRoom = r => { const m = roomMsg(r); cast(r, m); toSim(r, m); };
 
@@ -134,27 +194,28 @@ function simCtl(r, S, m) {
   else if (m.c === 'hb') { S.stat = { ms: m.ms, pausa: m.stop, ...m.i }; if (!m.stop) r.simN = 0; }
   else if (m.c === 'snap') { if (m.snap) { r.snap = m.snap; saveSoon(r); } if (m.end) simKill(r); }
 }
-function simKill(r) { const S = r.sim; if (!S) return; r.sim = null; r.simT = 0; S.w.terminate(); if (rooms.has(r.code)) save(r); }
+function simKill(r) { const S = r.sim; if (!S) return; r.sim = null; r.simT = 0; S.w.terminate(); if (rooms.has(r.code)) { save(r); if (!r.players.size) ckPre(r); } }
 // sala vacía: se pide la última copia y se libera la memoria
 function simStop(r) { const S = r.sim; if (!S || S.ending) return; S.ending = true; if (!S.ready) return simKill(r); S.w.postMessage({ c: 'snap', end: 1 }); setTimeout(() => { if (r.sim === S) simKill(r); }, 3000); }
 // la identidad de cada jugador sale de una clave que guarda su navegador: así conserva su progreso y sus cofres
 const pidOf = key => typeof key === 'string' && key.length >= 16 ? crypto.createHash('sha1').update(key).digest('hex').slice(0, 8) : crypto.randomBytes(4).toString('hex');
 function addPlayer(r, ws, m) {
   let id = pidOf(m.key), old = r.players.get(id);
+  if (old && old.ws && m.uid) { const w = old.ws; w.p = null; send(old, { t: 'closed', msg: 'Entraste con tu cuenta en otro aparato' }); w.close(); old.ws = null; freeThings(r, old); }
   if (old && old.ws) { let n = 2; while (r.players.has(id + '-' + n) && r.players.get(id + '-' + n).ws) n++; id = id + '-' + n; old = r.players.get(id); }
   if (old) sessions.delete(old.token);
   const used = new Set([...r.players.values()].filter(p => p !== old).map(p => p.col)); let col = old ? old.col : 0; while (used.has(col)) col++;
-  const p = { id, token: crypto.randomBytes(18).toString('hex'), name: cleanName(m.name), char: charOf(m.char), col, ws, room: r, s: old ? old.s : null, gone: 0, shT: 0, seenT: Date.now(), dmg: 0, dmgT: 0 };
+  const p = { id, token: crypto.randomBytes(18).toString('hex'), name: cleanName(m.name), char: charOf(m.keep && r.prog[id] && Number.isInteger(r.prog[id].char) ? r.prog[id].char : m.char), col, ws, room: r, s: old ? old.s : null, gone: 0, shT: 0, seenT: Date.now(), dmg: 0, dmgT: 0, uid: m.uid || null, tk: m.uid ? m.tk : null, tkE: m.uid ? m.exp : 0 }; r.gente[id] = p.name; if (p.uid) { r.tks.set(p.uid, { tk: p.tk, e: p.tkE }); if (!r.uids.includes(p.uid) && r.uids.length < 40) { r.uids.push(p.uid); if (r.ck && r.ck.up) { clearTimeout(r.upT); r.upT = setTimeout(() => ckUp(r), 2500); } } }
   r.players.set(p.id, p); sessions.set(p.token, p); ws.p = p; r.emptyT = 0;
   // el creador es siempre el anfitrión; si no está, lo sustituye alguien mientras vuelve
   if (!r.owner) r.owner = p.id; const h = r.players.get(r.host); if (p.id === r.owner || !h || !h.ws) r.host = p.id;
   return p;
 }
-const roomFull = (r, m) => { const q = r.players.get(pidOf(m.key)); return !(q && !q.ws) && r.players.size >= MAX; };
+const roomFull = (r, m) => { const q = r.players.get(pidOf(m.key)); return !(q && (!q.ws || m.uid)) && r.players.size >= MAX; };
 // todo lo que un jugador necesita para ponerse al día: el mundo, las bases, su progreso y lo que tenía pendiente de recibir
 function sync(p, fresh) {
   const r = p.room; simStart(r);
-  send(p, { ...worldMsg(r), fresh, prog: r.prog[p.id] || null, inbox: r.inbox[p.id] || [] });
+  send(p, { ...worldMsg(r), fresh, ck: r.ck && r.ckw.has(p.id) ? [r.ck.f, r.ck.n] : 0, prog: r.prog[p.id] || null, inbox: r.inbox[p.id] || [] });
 }
 function joinBases(p) { const ev = R.fbJoin(p.room.fb, p.id, p.name); if (ev.length) { cast(p.room, { t: 'fb', ev }); saveSoon(p.room); } }
 function setHost(r, p) { r.host = p.id; cast(r, { t: 'host', id: p.id, name: p.name }); pushRoom(r); }
@@ -185,45 +246,78 @@ const H = {
   create(ws, m) {
     if (badVer(ws, m)) return; if (ws.p) removePlayer(ws.p);
     const r = makeRoom(newCode(), crypto.randomInt(1, 2147483646));
-    rooms.set(r.code, r); const p = addPlayer(r, ws, m); r.host = r.owner = p.id; send(p, { t: 'joined', id: p.id, token: p.token }); pushRoom(r); save(r);
+    rooms.set(r.code, r); const p = addPlayer(r, ws, m); r.host = r.owner = p.id; send(p, { t: 'joined', id: p.id, token: p.token, ep: r.ep }); pushRoom(r); save(r);
   },
   info(ws, m) {
-    const r = getRoom(m.code);
+    const r = getRoom(m.code), code = String(m.code || '').toUpperCase();
+    if (!r && CTA.on && m.tk && CODE.test(code)) { CTA.verificar(m.tk).then(u => CTA.buscar(code, u.uid, m.tk)).catch(() => null).then(g => ws.readyState === 1 && ws.send(JSON.stringify(g ? { t: 'info', code, saved: g.id, host: g.nombres[0] || '—', count: 0, max: MAX, full: false, started: true, f: g.fase, n: g.horda } : { t: 'error', code: 'no_room', msg: 'No existe ninguna sala con ese código' }))); return; }
     if (!r) return ws.send(JSON.stringify({ t: 'error', code: 'no_room', msg: 'No existe ninguna sala con ese código' }));
     const h = r.players.get(r.host);
     ws.send(JSON.stringify({ t: 'info', code: r.code, host: h ? h.name : '—', count: r.players.size, max: MAX, full: roomFull(r, m), started: r.started }));
   },
   join(ws, m) {
     if (badVer(ws, m)) return; const r = getRoom(m.code), err = msg => ws.send(JSON.stringify({ t: 'error', code: 'join', msg }));
-    if (!r) return err('No existe ninguna sala con ese código');
+    if (!r) return err(m.rejoin ? 'El servidor se reinició y esta sala ya no existe' : 'No existe ninguna sala con ese código');
     if (roomFull(r, m)) return err('La sala está llena');
-    if (ws.p) removePlayer(ws.p);
-    const p = addPlayer(r, ws, m); send(p, { t: 'joined', id: p.id, token: p.token, rejoin: !!m.rejoin }); pushRoom(r); send(p, { t: 'hl', h: r.hl }); sync(p, !m.rejoin); joinBases(p);
+    if (ws.p) removePlayer(ws.p); revive(r);
+    const p = addPlayer(r, ws, m); send(p, { t: 'joined', id: p.id, token: p.token, rejoin: !!m.rejoin, char: p.char, ep: r.ep, pg: r.prog[p.id] ? 1 : 0 }); pushRoom(r); send(p, { t: 'hl', h: r.hl }); sync(p, !m.rejoin); joinBases(p);
   },
   resume(ws, m) {
     if (badVer(ws, m)) return; const p = sessions.get(String(m.token || ''));
     if (!p) return ws.send(JSON.stringify({ t: 'error', code: 'no_session', msg: 'La sala ya no existe' }));
     if (p.ws && p.ws !== ws) { p.ws.p = null; try { p.ws.close(); } catch (e) {} }
-    p.ws = ws; ws.p = p; p.gone = 0; p.seenT = Date.now(); if (p.id === p.room.owner) p.room.host = p.id; send(p, { t: 'joined', id: p.id, token: p.token, resumed: true }); pushRoom(p.room); send(p, { t: 'hl', h: p.room.hl }); sync(p, !!m.fresh); joinBases(p);
+    p.ws = ws; ws.p = p; p.gone = 0; p.seenT = Date.now(); if (p.id === p.room.owner) p.room.host = p.id; send(p, { t: 'joined', id: p.id, token: p.token, resumed: true, ep: p.room.ep, pg: p.room.prog[p.id] ? 1 : 0 }); pushRoom(p.room); send(p, { t: 'hl', h: p.room.hl }); sync(p, !!m.fresh); joinBases(p);
   }
 };
+// continuar una partida guardada en la cuenta (la sala puede seguir viva, estar en el disco o solo en la nube)
+H.open = async (ws, m) => {
+  if (badVer(ws, m)) return; const id = String(m.id || ''), err = msg => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'error', code: 'join', msg })); }; if (!CTA.on || !/^[A-HJ-NP-Z2-9]{5}-[0-9a-f]{8}$/.test(id)) return err('Esa partida no existe');
+  getRoom(id.slice(0, 5)); const live = () => [...rooms.values()].find(q => q.sid === id); let r = live();
+  if (!r || !r.players.size) {
+    let g = null, why = 'Esa partida ya no está guardada'; try { g = await CTA.abrir(id, m.tk); } catch (e) { if (e.http !== 403 && e.http !== 404) { console.error('abrir partida', e.message); why = 'No se pudo abrir la partida. Prueba otra vez en un momento'; } }
+    if (ws.readyState !== 1) return; r = live(); // un compañero pudo abrirla mientras tanto
+    if (g && (!r || !r.players.size && (!r.ck || g.t > r.ck.t))) { if (r) { simKill(r); rooms.delete(r.code); } r = fromCloud(id, g); why = 'La partida guardada está dañada'; }
+    if (!r) return err(why);
+  }
+  return enter(ws, { ...m, code: r.code });
+};
+const enter = H.join, abrir = H.open;
+// la sala ya no está en este servidor (se reinició y perdió su disco): quien vuelve la recupera de su cuenta
+H.join = (ws, m) => {
+  const code = String(m.code || '').toUpperCase(); if (!m.uid || !CODE.test(code) || getRoom(code)) return enter(ws, m);
+  return CTA.buscar(code, m.uid, m.tk).catch(e => { console.error('buscar partida', e.message); }).then(g => { if (ws.readyState === 1) return g && !getRoom(code) ? abrir(ws, { ...m, id: g.id }) : enter(ws, m); });
+};
+// con las cuentas activadas hay que demostrar quién eres para crear, entrar o continuar una partida
+const auth = f => (ws, m) => {
+  delete m.uid; if (!CTA.on) return f(ws, m); if (ws.busy) return; ws.busy = true; const end = () => { ws.busy = false; };
+  CTA.verificar(m.tk).then(async u => { if (ws.readyState !== 1) return; m.uid = u.uid; m.exp = u.exp; m.key = 'u:' + u.uid; await f(ws, m); }, e => { if (!/pase/.test(e.message)) console.error('cuentas:', e.message); if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'error', code: 'cuenta', msg: /pase/.test(e.message) ? 'Entra con tu cuenta para jugar en línea' : 'No se pudo comprobar tu cuenta. Prueba otra vez' })); }).catch(e => console.error('mensaje', m.t, e)).finally(end);
+};
+for (const k of ['create', 'join', 'open']) H[k] = auth(H[k]);
 // Mensajes que necesitan estar dentro de una sala
 // quien está dentro de un campo de fuerza no recibe disparos ni golpes de fuera; de dentro hacia fuera sí se puede
 const inFld = (f, s) => Math.hypot(s[0] - f.x, s[2] - f.z) < f.r && Math.abs(s[1] - f.y) < f.r + 1;
 const covered = (r, a, b) => [...r.players.values()].some(o => o.fld && o.fld.t > Date.now() && inFld(o.fld, a) && !inFld(o.fld, b));
-const REACH = [69, 87, 46, 115, 30, 14, 230, 14, 90, 14, 14, 14]; // alcance de cada arma con sus accesorios
+const REACH = [76, 96, 51, 127, 33, 14, 254, 14, 90, 14, 14, 14, 134, 0, 16]; // alcance de cada arma con sus accesorios
 // nadie puede hacer más daño por segundo del que permite el arma más fuerte
 const budget = (p, d) => { const n = Date.now(); p.dmg = Math.max(0, p.dmg - (n - p.dmgT) * 9); p.dmgT = n; if (p.dmg + d > 60000) return false; p.dmg += d; return true; };
 const G = {
+  // el pase de la cuenta dura una hora: el juego manda uno nuevo antes de que venza
+  tk(p, m) { if (!CTA.on || !p.uid || p.tkB) return; p.tkB = 1; CTA.verificar(m.tk).then(u => { if (u.uid === p.uid) { p.tk = m.tk; p.tkE = u.exp; p.room.tks.set(u.uid, { tk: m.tk, e: u.exp }); } }, () => {}).finally(() => { p.tkB = 0; }); },
   leave(p) { const ws = p.ws; removePlayer(p); ws.send(JSON.stringify({ t: 'left' })); },
   char(p, m) { p.char = charOf(m.char); pushRoom(p.room); },
+  // sala de espera: solo lo reciben quienes todavía no están jugando
+  lob(p, m, r) {
+    const n = Date.now(); if (n - (p.lobT || 0) < 40) { clearTimeout(p.lobW); p.lobW = setTimeout(() => { if (p.ws && r.players.get(p.id) === p) G.lob(p, m, r); }, 60); return; } p.lobT = n;
+    const i = (v, b) => num(Math.trunc(Number(v)), 0, b); p.lob = { w: i(m.w, 14), q: i(m.q, 4), r: m.r ? 1 : 0, e: i(m.e, 63), l: Math.max(1, i(m.l, 10)), v: m.v === 'A' || m.v === 'B' ? m.v : '' };
+    for (const q of r.players.values()) if (!q.play) send(q, { t: 'lob', id: p.id, l: p.lob });
+  },
   cfg(p, m, r) { if (r.host !== p.id) return send(p, roomMsg(r)); r.ff = !!m.ff; pushRoom(r); saveSoon(r); },
   start(p, m, r) { if (r.host !== p.id) return; r.started = true; simStart(r); cast(r, { t: 'start', seed: r.seed }); pushRoom(r); save(r); },
   st(p, m) {
     const s = m.s; if (!Array.isArray(s) || s.length < 9 || !s.every(Number.isFinite)) return;
-    p.s = [num(s[0], -1720, 1720), num(s[1], -5, 190), num(s[2], -1720, 1800), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0]; p.room.dirty = true; p.play = true;
+    p.s = [num(s[0], -1720, 3700), num(s[1], -20, 190), num(s[2], -1720, 1800), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0, (s[9] | 0) & 1023]; p.room.dirty = true; p.play = true;
   },
-  sh(p, m, r) { const n = Date.now(), v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0, ...(m.q ? { q: 1 } : {}) }, p); },
+  sh(p, m, r) { const n = Date.now(); if (p.s && p.s[0] > 2350 && !(m.q & 1) && n - (p.noT || 0) > 250) { p.noT = n; toSim(r, { t: 'x', k: 'no', from: p.id }); } const v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0, ...(m.q ? { q: m.q & 3 } : {}) }, p); },
   // fuego amigo: decide el servidor. Desactivado, no sale ningún daño entre jugadores
   hit(p, m, r) {
     const q = r.players.get(m.id), d = num(m.d, 0, 600); if (!r.ff || !(d > 0) || !q || q === p || !q.ws || !q.s || !p.s || (q.s[8] & 1) || (p.s[8] & 33)) return;
@@ -238,12 +332,12 @@ const G = {
   },
   rev(p, m, r) { const q = r.players.get(m.id); if (!q || !q.s || !p.s || !(q.s[8] & 32) || Math.hypot(q.s[0] - p.s[0], q.s[2] - p.s[2]) > 6) return; send(q, { t: 'revived', by: p.name }); send(p, { t: 'revok', name: q.name }); },
   mk(p, m, r) {
-    if (m.a === 'add' && r.marks.length < 12 && Number.isFinite(m.x) && Number.isFinite(m.z)) r.marks.push({ id: 'k' + (++r.mk), x: num(m.x, -1800, 1800), z: num(m.z, -1800, 1800), c: num(m.c | 0, 0, 5) });
+    if (m.a === 'add' && r.marks.length < 12 && Number.isFinite(m.x) && Number.isFinite(m.z)) r.marks.push({ id: 'k' + (++r.mk), x: num(m.x, -1800, 3700), z: num(m.z, -1800, 1800), c: num(m.c | 0, 0, 5) });
     else if (m.a === 'del') r.marks = r.marks.filter(k => k.id !== m.id); else return; pushRoom(r); saveSoon(r);
   },
   // progreso de cada jugador: se guarda en el servidor y confirma lo que ya recibió
   prog(p, m, r) {
-    if (m.p && typeof m.p === 'object' && JSON.stringify(m.p).length < 20000) r.prog[p.id] = m.p;
+    if (m.p && typeof m.p === 'object' && JSON.stringify(m.p).length < 20000) { r.prog[p.id] = m.p; r.ckw.delete(p.id); }
     if (Array.isArray(m.ack) && r.inbox[p.id]) r.inbox[p.id] = r.inbox[p.id].filter(e => !m.ack.includes(e.seq));
     saveSoon(r);
   },
@@ -311,6 +405,11 @@ const G = {
   x(p, m, r) {
     const w = r.world, fin = (...v) => v.every(Number.isFinite), id = typeof m.id === 'string' ? m.id.slice(0, 48) : null; m.from = p.id;
     if (m.to !== undefined) { // dirigido: daño a un animal, saqueador o compañero; o pedir el estado
+      if (m.k === 'wi' || m.k === 'wr') {
+        const q = r.players.get(m.to), n = Date.now(); if (!q || q === p || !q.s || !p.s || typeof m.a !== 'string' || m.a.length > 6 || Math.hypot(q.s[0] - p.s[0], q.s[2] - p.s[2]) > 9) return;
+        if (m.k === 'wi') { if (p.char !== 2 || n - (p.wiT || 0) < 300) return; p.wiT = n; p.wiQ = q.id; return send(q, { t: 'x', k: 'wi', w: m.w | 0, a: m.a, from: p.id }); }
+        if (q.wiQ !== p.id) return; q.wiQ = null; return send(q, { t: 'x', k: 'wr', o: m.o ? 1 : 0, a: m.a, from: p.id });
+      }
       if (m.k !== 'ah' && m.k !== 'hd') return; if (!budget(p, m.d = num(m.d, 0, 2500))) return;
       const to = m.to; delete m.to; return to === 'srv' ? toSim(r, m) : m.k === 'hd' ? send(r.players.get(to), m) : undefined;
     }
@@ -324,9 +423,9 @@ const G = {
       case 'el': if (!fin(m.v) || (m.i | 0) < 0 || (m.i | 0) > 200) return; w.elev[m.i | 0] = m.v = num(m.v, 0, 8); echo = true; break;
       case 'vh': { // vehículos: solo los mueve quien los conduce
         const v = m.v; if (!Array.isArray(v) || typeof v[0] !== 'string' || !fin(...v.slice(1, 7)) || (!w.veh[v[0]] && Object.keys(w.veh).length >= 60)) return;
-        const d = r.drv.get(v[0]); if (d && d !== p.id) { if (v[7]) send(p, { t: 'x', k: 'vh', v: [...w.veh[v[0]].slice(0, 7), d], from: 'srv' }); return; }
+        const d = r.drv.get(v[0]); if (d && d !== p.id) { if (v[7]) send(p, { t: 'x', k: 'vh', v: [...w.veh[v[0]].slice(0, 7), d, w.veh[v[0]][8] | 0], from: 'srv' }); return; }
         if (v[7]) { r.drv.set(v[0], p.id); v[7] = p.id; } else { r.drv.delete(v[0]); v[7] = null; }
-        w.veh[v[0]] = [...v.slice(0, 7), null]; saveSoon(r); if (!v[1]) seatFree(r, v[0]); break; }
+        { const o = w.veh[v[0]], a = p.char === 2 && Number.isInteger(v[8]) ? v[8] & 255 : o ? o[8] | 0 : 0; v[8] = a; v.length = 9; w.veh[v[0]] = [...v.slice(0, 7), null, a]; } saveSoon(r); if (!v[1]) seatFree(r, v[0]); break; }
       case 'vp': if (r.pas.get(id) === p.id) seatFree(r, id); return; // el copiloto se baja
       case 'hc': if (!id || (r.hum.get(id) !== p.id && (r.hum.has(id) || !id.startsWith(p.id + 'h')))) return; r.hum.set(id, p.id); break;
       case 'hm': if (!Array.isArray(m.l)) return; m.l = m.l.filter(e => Array.isArray(e) && r.hum.get(e[0]) === p.id).map(e => (e[1] = 'fol', e)).slice(0, 9); break;
@@ -336,9 +435,13 @@ const G = {
       case 'td': if (!Array.isArray(m.v) || m.v[0] !== p.id) return; break;
       case 'fd': if (!Array.isArray(m.f) || m.f[0] !== p.id || !fin(...m.f.slice(1, 7))) return; p.fld = { x: m.f[1], y: m.f[2], z: m.f[3], r: num(m.f[4], 1, 14.5), t: Date.now() + num(m.f[5], 0, 60) * 1000 }; break;
       case 'ma': break;
+      case 'gb': { const n = Date.now(); if (!Number.isInteger(m.i) || m.i < 0 || m.i > 20 || !p.s || n - (p.gbT || 0) < 60) return; p.gbT = n; m = { t: 'x', k: 'gb', i: m.i, from: p.id }; break; } // barril de gasolinera
+      case 'bo': { const n = Date.now(); if (n - (p.boT || 0) < 300) return; p.boT = n; cast(r, { t: 'x', k: 'bo', from: p.id }, p); return; }
       case 'md': if (!fin(m.x, m.y, m.z)) return; break;
       case 'sn': if (!Array.isArray(m.l) || m.l.length > 80) return; break;
       case 'hs': case 'sw': break;
+      case 'cn': { const n = Date.now(); if (p.char !== 6 || !Array.isArray(m.p) || m.p.length !== 3 || !fin(...m.p) || !p.s || Math.hypot(m.p[0] - p.s[0], m.p[2] - p.s[2]) > 90 || n - (p.cnT || 0) < 30 && m.s < 2) return; p.cnT = n;
+        if (m.b) { if (n - (p.cbT || 0) < 500) delete m.b; else p.cbT = n; } m.s = num(m.s | 0, 0, 3); m.T = num(+m.T, 0, 24); m.n = num(m.n | 0, 0, 5); break; }
       case 'ch': m.s = String(m.s || '').slice(0, 120); break;
       case 'sy?': return toSim(r, m);
       case 'bt': return Number.isInteger(m.i) && (m.c === 1 || m.c === 2) ? toSim(r, { t: 'x', k: 'bt', i: m.i, c: m.c, from: p.id }) : undefined; // retar o sobornar al jefe de una horda
@@ -357,6 +460,7 @@ function simMsg(r, s) {
     case 'zh': return send(r.players.get(m.id), { t: 'zh', d: num(m.d, 0, 400), x: m.x, z: m.z });
     case 'tm': w.tm = m; saveSoon(r); return cast(r, s);
     case 'ev': if (m.k === 'hend' && w.tm) { w.tm.hd = null; w.tm.q = []; } return cast(r, s);
+    case 'ck': return ckStart(r, m);
     case 'fb': return SIMOPS.has(m.op) ? G.fb(WORLD, m, r) : undefined;
     case 'x': {
       m.from = 'srv';
@@ -391,6 +495,7 @@ setInterval(() => {
     for (const p of [...r.players.values()]) { if (p.ws && p.play && n - p.seenT > QUIET) p.ws.terminate(); if (!p.ws && n - p.gone > GRACE) removePlayer(p); }
     if (!r.players.size) { if (n - r.emptyT > 600000) { if (r.saveT) save(r); simKill(r); rooms.delete(r.code); } continue; }
     if (!r.started) continue;
+    if (n - r.preT > 180000 && r.sim && r.sim.ready && r.snap) { if (r.preT) ckPre(r); else r.preT = n - 150000; }
     // si quien mueve un helicóptero en el aire deja de responder, lo aterriza otro jugador
     if (r.hl && !r.hl.g && n - r.hlT > 4000) { const ids = online(r); ids.delete(r.hl.sim); const q = hlNext(r.hl, ids) || ids.values().next().value; if (q) { const i = r.hl.seats.indexOf(r.hl.sim); if (i === 0) r.hl.seats[0] = null; r.hl.sim = q; r.hl.auto = 1; r.hlT = n; pushHeli(r); } }
     // anfitrión = quien puede empezar y cambiar el fuego amigo. El mundo no depende de él
