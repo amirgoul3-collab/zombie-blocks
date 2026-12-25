@@ -46,4 +46,20 @@ async function buscar(code, uid, tk) {
   const q = await call(':runQuery', tk, { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'partidas' }], select: { fields: ['codigo', 'horda', 'fase', 'dia', 't', 'nombres', 'miembros'].map(fieldPath => ({ fieldPath })) }, where: { fieldFilter: { field: { fieldPath: 'miembros' }, op: 'ARRAY_CONTAINS', value: S(uid) } }, limit: 60 } }) });
   return q.filter(e => e.document).map(e => read(e.document)).filter(g => g.codigo === code).sort((a, b) => b.t - a.t)[0] || null;
 }
-module.exports = { on, config, verificar, guardar, abrir, buscar };
+
+/* amigos: «perfiles» es la ficha que ven los demás (nombre, ID, clase y nivel; nunca el correo) y «amigos» dice a quién
+   quiere cada uno: solo la leen él y las personas de esa lista. Todo se escribe con el pase de su dueño */
+const N = n => ({ integerValue: String(Math.trunc(Number(n)) || 0) }), int = (f, k) => +(f[k] && f[k].integerValue) || 0;
+const nums = L => ({ arrayValue: { values: L.map(N) } }), horas = f => f && f.arrayValue && f.arrayValue.values ? f.arrayValue.values.map(v => +v.integerValue || 1) : [];
+const guardarAmigo = (uid, o, tk) => Promise.all([
+  call('/perfiles/' + uid, tk, { method: 'PATCH', body: JSON.stringify({ fields: { nombre: S(o.n), b: S(o.b), i: N(o.i), c: N(o.c), l: N(o.l), t: N(o.t) } }) }),
+  call('/amigos/' + uid, tk, { method: 'PATCH', body: JSON.stringify({ fields: { q: A(o.q), h: nums(o.h), x: A(o.x), y: nums(o.y), nombre: S(o.n), c: N(o.c), l: N(o.l), t: N(o.t) } }) })]);
+const query = (q, tk) => call(':runQuery', tk, { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }).then(L => L.filter(e => e.document).map(e => { const f = e.document.fields || {}; return { uid: e.document.name.split('/').pop(), n: f.nombre ? String(f.nombre.stringValue || '') : '', c: int(f, 'c'), l: int(f, 'l'), t: int(f, 't'), q: list(f.q), h: horas(f.h) }; }));
+const cond = (k, op, value) => ({ fieldFilter: { field: { fieldPath: k }, op, value } });
+// mi propia lista: a quién quiero (q, desde h) y a quién quité o rechacé (x, desde y)
+const miLista = (uid, tk) => call('/amigos/' + uid, tk).then(d => { const f = d.fields || {}; return { q: list(f.q), h: horas(f.h), x: list(f.x), y: horas(f.y) }; }, e => { if (e.http === 404) return null; throw e; });
+// quiénes me quieren de amigo: con eso se sabe quién aceptó y quién mandó una solicitud mientras yo no estaba
+const quienes = (uid, tk) => query({ from: [{ collectionId: 'amigos' }], where: cond('q', 'ARRAY_CONTAINS', S(uid)), limit: 200 }, tk);
+// buscar por ID o por el comienzo del nombre
+const fichas = (o, tk) => query({ from: [{ collectionId: 'perfiles' }], ...(o.i ? { where: cond('i', 'EQUAL', N(o.i)) } : { where: { compositeFilter: { op: 'AND', filters: [cond('b', 'GREATER_THAN_OR_EQUAL', S(o.b)), cond('b', 'LESS_THAN', S(o.b + '\uf8ff'))] } }, orderBy: [{ field: { fieldPath: 'b' } }] }), limit: 12 }, tk);
+module.exports = { on, config, verificar, guardar, abrir, buscar, guardarAmigo, miLista, quienes, fichas };

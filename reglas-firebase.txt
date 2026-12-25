@@ -10,5 +10,26 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid in request.resource.data.miembros;
       allow read, update, delete: if request.auth != null && request.auth.uid in resource.data.miembros;
     }
+    // la ficha que ven los demás al buscarte: nombre, ID, clase y nivel (el correo nunca)
+    match /perfiles/{uid} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 12;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'b', 'i', 'c', 'l', 't'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 16
+        && request.resource.data.b is string && request.resource.data.b.size() <= 32
+        && request.resource.data.i is int && request.resource.data.c is int
+        && request.resource.data.l is int && request.resource.data.t is int;
+    }
+    // tu lista de amigos: la escribes tú; la leen tú y las personas que están en ella
+    match /amigos/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid in resource.data.q);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['q', 'h', 'x', 'y', 'nombre', 'c', 'l', 't'])
+        && request.resource.data.q is list && request.resource.data.q.size() <= 60
+        && request.resource.data.x is list && request.resource.data.x.size() <= 60;
+    }
   }
 }

@@ -3,8 +3,8 @@ ZOMBIE BLOCKS - SERVIDOR MULTIJUGADOR
 
 QUÉ HAY AQUÍ
   index.html     El juego completo.
-  server.js      El servidor: salas de hasta 6 jugadores.
-  mundo.js       El mundo de cada sala (zombis, hordas, jefes) corre en el servidor.
+  server.js      El servidor: amigos, invitaciones y partidas de hasta 6.
+  mundo.js       El mundo de cada partida (zombis, hordas, jefes) corre en el servidor.
   reglas.js      Reglas de bases, jefes y cofres.
   cuentas.js     Cuentas con correo y clave (usa Firebase, que es gratis).
   reglas-firebase.txt  Texto para pegar en Firebase cuando actives las cuentas.
@@ -20,12 +20,42 @@ EN RENDER
   "Manual Deploy" y luego "Deploy latest commit".
   Hazlo cuando nadie esté jugando: el servidor se reinicia.
   Para ver qué versión está puesta, abre tu página y agrega /estado al final.
+  Ahí debe decir  "archivos":"completos".  Si falta subir alguno, dice cuál.
+
+AMIGOS (YA NO HAY CÓDIGOS)
+  Cada jugador tiene un ID de nueve cifras. Sale al tocar el botón de las dos
+  personitas, arriba en la portada, y también dentro de la partida en el menú
+  de las tres rayas, "Amigos".
+    - Busca a alguien por su nombre o por su ID y toca AGREGAR.
+    - Cuando acepta, los dos se ven en la lista: quién está en línea y qué
+      está jugando.
+    - Toca INVITAR. Le sale un aviso, acepta y entra a tu lobby. Funciona
+      aunque esté en la Historia o en otra partida.
+    - Si un amigo ya tiene lobby, también puedes tocar PEDIR ENTRAR.
+  Sin cuentas, la lista se guarda en cada teléfono, y buscar por nombre solo
+  encuentra a quien haya entrado desde que el servidor arrancó. El ID funciona
+  siempre. Con las cuentas activadas, la lista va con tu cuenta y se encuentra
+  a todo el mundo.
 
 CÓMO SE JUEGA EN GRUPO
-  Uno toca MULTIJUGADOR y CREAR PARTIDA, y pasa a la sala de espera. Con
-  "INVITAR" manda un enlace o el código de la sala. Cada quien elige su clase,
-  su arma y sus bailes, y toca ESTOY LISTO. El anfitrión empieza la partida.
+  Al abrir el juego sale la portada con tres modos: HISTORIA, MULTIJUGADOR y
+  BATTLE ROYALE. Para jugar con amigos toca INVITAR junto a su nombre (el lobby
+  se crea solo) o CREAR LOBBY. Cada quien elige su personaje, su arma, su ropa
+  y sus bailes, y toca ESTOY LISTO. El anfitrión empieza.
   Los que lleguen tarde también pueden entrar.
+  La HISTORIA se juega a solas: si hay alguien más en tu lobby sale con
+  candado, y los otros dos modos siguen abiertos.
+
+  El anfitrión elige a qué juegan, y puede cambiarlo cuando quiera:
+    - SUPERVIVENCIA: bases, hordas y jefes, todos en equipo.
+    - TODOS CONTRA TODOS: Battle Royale, solo gana uno.
+    - EQUIPO CONTRA RIVALES: Battle Royale, ustedes contra los demás.
+  La partida de supervivencia del lobby se guarda aparte: jugar un Battle
+  Royale no la borra. Para cambiar de modo en plena partida, el anfitrión abre
+  los ajustes y toca LLEVAR A TODOS AL LOBBY.
+
+  En la portada hay además un regalo de monedas cada día y tres retos que
+  cambian a diario y valen en los tres modos.
 
 EN UNA COMPUTADORA
   npm install
@@ -42,11 +72,14 @@ CUENTAS CON CORREO Y CLAVE
     2) O un archivo cuentas.json junto a server.js con el bloque
        firebaseConfig que te da Firebase.
   Esos dos datos no son secretos. La seguridad la dan las reglas del archivo
-  reglas-firebase.txt, que se pegan en Firestore, pestaña "Rules".
+  reglas-firebase.txt, que se pegan en Firestore, pestaña "Rules". Si ya habías
+  pegado unas de antes, cámbialas por estas: ahora incluyen a los amigos.
   Con las cuentas activadas:
-    - Cada quien se registra con su correo, y puede recuperar la clave.
-    - El dinero, los niveles de cada clase, las evoluciones, las bases y la
-      partida guardada van con su cuenta, aunque cambie de teléfono.
+    - Cada quien se registra con su correo, y puede recuperar la clave. El
+      correo no lo ve nadie más: los amigos ven tu nombre, tu ID y tu nivel.
+    - El dinero, los niveles de cada clase, las evoluciones, las bases, la
+      ropa, la mochila, los récords, los retos, los amigos y la partida
+      guardada van con su cuenta, aunque cambie de teléfono.
     - Las partidas multijugador se guardan solas y se pueden continuar otro
       día. Si salen todos en plena horda, vuelven al principio de esa horda.
       Si ya la habían superado, vuelven al momento en que terminó, con su
@@ -56,8 +89,8 @@ CUENTAS CON CORREO Y CLAVE
 
 OPCIONES (variables de entorno)
   PORT        Puerto. Render lo pone solo; en tu computadora es 8080.
-  MAX_SALAS   Cuántas salas pueden jugar a la vez. Si no la pones, el
+  MAX_SALAS   Cuántas partidas en línea puede haber a la vez. Si no la pones, el
               servidor lo calcula según la memoria que tenga.
-  DATA_DIR    Carpeta donde se guardan las salas. Por defecto, "datos".
+  DATA_DIR    Carpeta donde se guardan las partidas. Por defecto, "datos".
               En el plan gratis de Render esa carpeta se borra cuando el
               servidor se duerme: por eso conviene activar las cuentas.
