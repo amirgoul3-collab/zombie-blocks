@@ -6,8 +6,8 @@ QUÉ HAY AQUÍ
   server.js      El servidor: amigos, invitaciones y partidas de hasta 6.
   mundo.js       El mundo de cada partida (zombis, hordas, jefes) corre en el servidor.
   reglas.js      Reglas de bases, jefes y cofres.
-  cuentas.js     Cuentas con correo y clave (usa Firebase, que es gratis).
-  reglas-firebase.txt  Texto para pegar en Firebase cuando actives las cuentas.
+  cuentas.js     Cuentas con nombre y clave, y la cuenta de administrador.
+  reglas-firebase.txt  Solo si algún día quieres guardar las cuentas en Firebase.
   three.min.js   El motor 3D.
   *.ogg          Los sonidos. LICENCIAS.txt dice de dónde sale cada uno.
   package.json   Lo que Render necesita instalar.
@@ -32,10 +32,9 @@ AMIGOS (YA NO HAY CÓDIGOS)
     - Toca INVITAR. Le sale un aviso, acepta y entra a tu lobby. Funciona
       aunque esté en la Historia o en otra partida.
     - Si un amigo ya tiene lobby, también puedes tocar PEDIR ENTRAR.
-  Sin cuentas, la lista se guarda en cada teléfono, y buscar por nombre solo
+  La lista se guarda en cada teléfono y en tu cuenta. Buscar por nombre
   encuentra a quien haya entrado desde que el servidor arrancó. El ID funciona
-  siempre. Con las cuentas activadas, la lista va con tu cuenta y se encuentra
-  a todo el mundo.
+  siempre.
 
 CÓMO SE JUEGA EN GRUPO
   Al abrir el juego sale la portada con tres modos: HISTORIA, MULTIJUGADOR y
@@ -62,35 +61,47 @@ EN UNA COMPUTADORA
   node server.js
   y abre http://localhost:8080
 
-CUENTAS CON CORREO Y CLAVE
-  Mientras no conectes Firebase, el juego funciona igual que antes: sin
-  cuentas, y el progreso se guarda solo en cada teléfono.
-  Para activarlas pon una de estas dos cosas:
-    1) En Render, en "Environment", dos variables:
-         FIREBASE_API_KEY      el apiKey de tu proyecto
-         FIREBASE_PROJECT_ID   el projectId de tu proyecto
-    2) O un archivo cuentas.json junto a server.js con el bloque
-       firebaseConfig que te da Firebase.
-  Esos dos datos no son secretos. La seguridad la dan las reglas del archivo
-  reglas-firebase.txt, que se pegan en Firestore, pestaña "Rules". Si ya habías
-  pegado unas de antes, cámbialas por estas: ahora incluyen a los amigos.
-  Con las cuentas activadas:
-    - Cada quien se registra con su correo, y puede recuperar la clave. El
-      correo no lo ve nadie más: los amigos ven tu nombre, tu ID y tu nivel.
+CUENTAS CON NOMBRE Y CLAVE
+  No hay que configurar nada: funcionan apenas subes los archivos.
+    - La primera vez, cada quien toca CREAR CUENTA y pone un nombre y una clave
+      de 6 letras o más. No se pide correo. No puede haber dos nombres iguales.
     - El dinero, los niveles de cada clase, las evoluciones, las bases, la
-      ropa, la mochila, los récords, los retos, los amigos y la partida
-      guardada van con su cuenta, aunque cambie de teléfono.
+      ropa, la mochila, los récords, los retos y la partida guardada van con
+      su cuenta.
     - Las partidas multijugador se guardan solas y se pueden continuar otro
       día. Si salen todos en plena horda, vuelven al principio de esa horda.
       Si ya la habían superado, vuelven al momento en que terminó, con su
       base y todo lo que habían ganado.
-    - Si el servidor se reinicia mientras juegan, todos vuelven solos a la
-      partida.
+    - La clave no se guarda en ningún lado, solo una huella. Nadie la puede ver.
+
+  EN EL PLAN GRATIS DE RENDER el disco se borra cuando el servidor se duerme.
+  Por eso cada teléfono guarda una copia sellada de su cuenta y se la devuelve
+  al servidor al abrir el juego. En tu teléfono no notas nada. Para entrar en
+  OTRO teléfono, abre primero el juego en el de siempre y después entra en el
+  nuevo con tu nombre y tu clave.
+
+  SI ALGUIEN OLVIDA SU CLAVE hay dos salidas:
+    - En un teléfono donde siga con la cuenta abierta: MI CUENTA, Cambiar clave.
+    - El administrador le da una nueva desde su panel.
+
+ADMINISTRADOR
+  Entra con el nombre Admin y su clave. En MI CUENTA sale el botón PANEL DE
+  ADMINISTRADOR: ver quién está registrado y conectado, dar una clave nueva,
+  sacar a alguien de una partida, borrar una cuenta, y sumarse monedas o niveles.
+  La clave no está escrita en estos archivos. Para cambiarla: en Render, en
+  "Environment", agrega la variable ADMIN_CLAVE con la clave que quieras.
+
+FIREBASE (OPCIONAL)
+  Sirve para que las cuentas no dependan de ningún teléfono: se entra desde
+  cualquiera en cualquier momento. Es gratis. Se activa con un archivo
+  cuentas.json junto a server.js con el bloque firebaseConfig que da Firebase, o
+  con las variables FIREBASE_API_KEY y FIREBASE_PROJECT_ID en Render. Las reglas
+  de reglas-firebase.txt se pegan en Firestore, pestaña "Rules". También es solo
+  nombre y clave. Con Firebase no hay panel de administrador.
 
 OPCIONES (variables de entorno)
   PORT        Puerto. Render lo pone solo; en tu computadora es 8080.
+  ADMIN_CLAVE  Otra clave para la cuenta Admin (6 letras o más).
   MAX_SALAS   Cuántas partidas en línea puede haber a la vez. Si no la pones, el
               servidor lo calcula según la memoria que tenga.
   DATA_DIR    Carpeta donde se guardan las partidas. Por defecto, "datos".
-              En el plan gratis de Render esa carpeta se borra cuando el
-              servidor se duerme: por eso conviene activar las cuentas.
