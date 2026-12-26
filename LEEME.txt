@@ -58,6 +58,49 @@ CÓMO SE JUEGA EN GRUPO
   En la portada hay además un regalo de monedas cada día y tres retos que
   cambian a diario y valen en los tres modos.
 
+COMERCIO ENTRE AMIGOS
+  En el lobby: toca COMERCIAR junto al nombre de tu amigo.
+  En la partida: acércate a él y toca el botón de las manos (tecla 7 en la
+  computadora). También sale en el menú de las tres rayas.
+    - Solo dinero: en el lobby toca DINERO junto al nombre de tu amigo; en la
+      partida, el botón de las manos y SOLO DINERO (tecla 8). Eliges cuánto y
+      le llega cuando lo acepta.
+    - En un intercambio, cada quien pone lo que ofrece: armas, objetos, ropa
+      o dinero.
+    - Los dos tienen que tocar ACEPTAR. Si alguien cambia su oferta, las
+      aceptaciones se borran y hay que aceptar otra vez.
+    - En el lobby se cambian las armas de tu armería, tu ropa y tus entregas.
+      En la partida, lo que llevas encima. El dinero, en los dos.
+    - Si a alguien se le corta la conexión en ese momento, el trato se
+      completa o se anula entero al volver: nada se pierde ni se repite.
+    - En Battle Royale y con los trucos activados no se puede comerciar.
+
+MONEDAS
+  Cada zombi deja $0.10 (diez zombis hacen $1) y las rachas suman centavos.
+  El dinero grande sale de las hordas, los jefes, las misiones, los retos, el
+  regalo diario y el pase.
+
+PERSONAJES Y PASE DE BATALLA
+  Cada cuenta elige UN personaje la primera vez. Los demás tienen candado.
+  El pase está en el lobby, en la pestaña PASE:
+    - Cuesta $50.000 y tiene 50 niveles, 200 de XP cada uno.
+    - Se sube jugando a cualquier modo, y cada reto del día suma 150 de XP.
+    - Da armas, objetos, mochilas, ropa, monedas y XP. En el nivel 50 está el
+      personaje de la semana.
+    - Cada cinco niveles hay un premio gratis, aunque no lo compres.
+    - Se reinicia cada lunes a las 5:00 UTC (las 12 de la noche en Colombia,
+      Perú, Ecuador y Panamá). Lo ganado sin reclamar se guarda.
+  Los objetos ganados esperan en ENTREGAS: menú de las tres rayas, dentro de
+  la partida.
+
+SIGILO, PAREDES Y MARCAS
+  - Las balas no atraviesan paredes. Por las ventanas sí se puede disparar.
+  - A cierta distancia los zombis dejan de seguirte. Los jefes no.
+  - Agachado dentro de una casa, un edificio o una tienda no te detectan,
+    salvo que dispares sin silenciador.
+  - El botón del pin (tecla Y) les marca a tus amigos dónde estás o dónde hay
+    enemigos.
+
 EN UNA COMPUTADORA
   npm install
   node server.js

@@ -93,7 +93,8 @@ const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   if (u === '/health') { res.end('ok'); return; }
   if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, archivos: FALTAN.length ? 'FALTA SUBIR: ' + FALTAN.join(', ') : 'completos', sonidos: SOUNDS, cuentas: CTA.on ? 'activadas' + (CTA.own ? ', con nombre y clave' : ', en Firebase') : 'apagadas', ...(CTA.own ? { registrados: CTA.total(), sello: CTA.fijo ? 'fijo' : 'del disco' } : {}), memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', en_linea: amgS.size, salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
-  if (u === '/cuenta') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(CTA.config())); return; }
+  if (u === '/trato') { const q = new URL(req.url, 'http://x').searchParams, k = String(q.get('i') || '').slice(0, 40), T = TRA.get(k), i = T ? T.s.indexOf(String(q.get('s'))) : -1; res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(i < 0 ? { t: 'tr', k: 'x', id: k, why: '' } : traRes(T, i))); return; }
+  if (u === '/cuenta') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify({ ...CTA.config(), t: Date.now() })); return; }
   if (u.startsWith('/cta/') && CTA.http) { CTA.http(req, res, u); return; }
   if (u === '/three.min.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' }); fs.createReadStream(path.join(__dirname, 'three.min.js')).on('error', () => res.end()).pipe(res); return; }
   // sonidos: en su carpeta (sonidos/armas/pistola.ogg) o sueltos junto a server.js, que es como quedan al subirlos desde el teléfono
@@ -201,12 +202,12 @@ function ckOff(r) { if (r.sim) { const S = r.sim; r.sim = null; S.w.terminate();
 function ckApply(r) {
   const c = r.ck; let s; try { s = unpack(c.z); } catch (e) { console.error('punto dañado', r.code, e.message); return false; } if (!s || typeof s !== 'object') return false; const w = obj(s.world);
   r.world = { ...newWorld(), taken: obj(w.taken), loot: obj(w.loot), partial: obj(w.partial), doors: obj(w.doors), wrecks: arr(w.wrecks).slice(0, 200), veh: obj(w.veh), camp: arr(w.camp).length ? w.camp : null, elev: obj(w.elev), mu: obj(w.mu), ml: obj(w.ml), ni: w.ni && w.ni.s ? w.ni : null };
-  r.fb = R.fbLoad(s.fb); r.prog = obj(s.prog); r.inbox = obj(s.inbox); r.seq = Math.max(r.seq, s.seq | 0); r.marks = arr(s.marks).slice(0, 12); r.mk = Math.max(r.mk, s.mk | 0); r.snap = s.snap || null; r.rids.clear(); r.ep = newEp(); ckOff(r); return true;
+  r.fb = R.fbLoad(s.fb); r.prog = obj(s.prog); r.inbox = obj(s.inbox); r.seq = Math.max(r.seq, s.seq | 0); r.marks = arr(s.marks).slice(0, 12); r.mk = Math.max(r.mk, s.mk | 0); r.snap = s.snap || null; r.rids.clear(); r.ep = newEp(); r.ckB = c.t; ckOff(r); return true;
 }
 // alguien vuelve a una sala de la que se habían ido todos; si solo fue el servidor, que se reinició un momento, siguen donde estaban
 const revive = r => {
   if (r.br || r.players.size || !r.started || !r.ck || r.ck.f === 'pre') return; const v = r.vivo; r.vivo = 0; if (v && Date.now() - v < GRACE) return;
-  const s = ckFin(r); if (!s) return void ckApply(r); r.snap = s; r.world.tm = null; ckOff(r);
+  const s = ckFin(r); if (!s) return void ckApply(r); r.snap = s; r.world.tm = null; r.ckB = 0; ckOff(r);
 };
 function fromCloud(id, g) {
   let s; try { s = unpack(g.d); } catch (e) { return null; } if (!s || !Number.isInteger(s.seed) || s.seed < 1 || s.seed > 2147483646) return null;
@@ -258,7 +259,7 @@ const roomFull = (r, m) => { const q = r.players.get(pidOf(m.key)); return !(q &
 // todo lo que un jugador necesita para ponerse al día: el mundo, las bases, su progreso y lo que tenía pendiente de recibir
 function sync(p, fresh) {
   const r = p.room; simStart(r);
-  send(p, { ...worldMsg(r), fresh, ck: r.ck && r.ckw.has(p.id) ? [r.ck.f, r.ck.n] : 0, prog: r.br ? null : r.prog[p.id] || null, inbox: r.inbox[p.id] || [] });
+  send(p, { ...worldMsg(r), fresh, ck: r.ck && r.ckw.has(p.id) ? [r.ck.f, r.ck.n, r.ckB ? Math.max(1, Date.now() - r.ckB) : 0] : 0, prog: r.br ? null : r.prog[p.id] || null, inbox: r.inbox[p.id] || [] });
 }
 function joinBases(p) { const ev = R.fbJoin(p.room.fb, p.id, p.name); if (ev.length) { cast(p.room, { t: 'fb', ev }); saveSoon(p.room); } }
 function setHost(r, p) { r.host = p.id; cast(r, { t: 'host', id: p.id, name: p.name }); pushRoom(r); }
@@ -373,7 +374,7 @@ const G = {
     const s = m.s; if (!Array.isArray(s) || s.length < 9 || !s.every(Number.isFinite)) return;
     p.s = [num(s[0], -1720, 3700), num(s[1], -20, 190), num(s[2], -1720, 1800), s[3], num(s[4], 0, 1), Math.trunc(num(s[5], 0, 20)), num(s[6], 0, 999), num(s[7], 1, 999), s[8] | 0, (s[9] | 0) & 1023]; p.room.dirty = true; p.play = true;
   },
-  sh(p, m, r) { const n = Date.now(); if (p.s && p.s[0] > 2350 && !(m.q & 1) && n - (p.noT || 0) > 250) { p.noT = n; toSim(r, { t: 'x', k: 'no', from: p.id }); } const v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0, ...(m.q ? { q: m.q & 3 } : {}) }, p); },
+  sh(p, m, r) { const n = Date.now(); if (p.s && (p.s[0] > 2350 || p.s[8] & 16) && !(m.q & 1) && n - (p.noT || 0) > 250) { p.noT = n; toSim(r, { t: 'x', k: 'no', from: p.id }); } const v = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); if (n - p.shT < 30 || !v(m.a) || !v(m.b)) return; p.shT = n; cast(r, { t: 'sh', from: p.id, a: m.a, b: m.b, w: m.w | 0, ...(m.q ? { q: m.q & 3 } : {}) }, p); },
   // fuego amigo: decide el servidor. Desactivado, no sale ningún daño entre jugadores
   hit(p, m, r) {
     const q = r.players.get(m.id), d = num(m.d, 0, r.br ? 95 : 600); if (!r.ff || !(d > 0) || !q || q === p || !q.ws || !q.s || !p.s || (q.s[8] & 1) || (p.s[8] & 33)) return;
@@ -495,6 +496,9 @@ const G = {
       case 'hf': if (r.hum.get(id) !== p.id) return; r.hum.delete(id); break; // un ayudante vuelve al castillo
       case 'fs': { const t = Date.now(); if (m.o && t - (p.fsT || 0) < 2000) return; p.fsT = t; return toSim(r, { t: 'x', k: 'fs', o: m.o ? 1 : 0, from: p.id }); } // asedio del castillo
       case 'hk': if (r.hum.get(id) !== p.id) return; r.hum.delete(id); break;
+      case 'pg': { // marca para los amigos: dónde estoy o dónde hay enemigos. En el todos contra todos no hay amigos
+        const t = Date.now(); if (r.br === 1 || !p.s || !['y', 'e', 'c'].includes(m.o) || !fin(m.x, m.y, m.z) || t - (p.pgT || 0) < 700) return; const e = m.o !== 'y'; if (e && Math.hypot(m.x - p.s[0], m.z - p.s[2]) > 190) return; p.pgT = t;
+        return cast(r, { t: 'x', k: 'pg', from: p.id, o: m.o, x: e ? +m.x : p.s[0], y: e ? num(m.y, -60, 260) : p.s[1], z: e ? +m.z : p.s[2], n: Math.trunc(num(m.n, 0, 99)), b: typeof m.b === 'string' ? m.b.slice(0, 18) : '', l: (Array.isArray(m.l) ? m.l : []).filter(i => Number.isInteger(i) || typeof i === 'string' && i.length < 49).slice(0, 6) }, p); }
       case 'td': if (!Array.isArray(m.v) || m.v[0] !== p.id) return; break;
       case 'fd': if (!Array.isArray(m.f) || m.f[0] !== p.id || !fin(...m.f.slice(1, 7))) return; p.fld = { x: m.f[1], y: m.f[2], z: m.f[3], r: num(m.f[4], 1, 14.5), t: Date.now() + num(m.f[5], 0, 60) * 1000 }; break;
       case 'ma': break;
@@ -740,6 +744,83 @@ const amKeep = () => { if (!amK) amK = setTimeout(amDisk, 5000); };
 try {
   for (const [f, n, c, l, v, t, w, x, pid] of JSON.parse(fs.readFileSync(amFile, 'utf8'))) { if (!AM_F.test(f) || (f[0] === 'u') !== CTA.on) continue; const a = amRec(f); amMe(a, { n, c, l, v }); a.t = +t || 0; a.pid = String(pid || ''); if (a.pid) amgP.set(a.pid, f); if (f[0] === 'u') a.uid = f.slice(1); a.ok = true; for (const [k, q, z] of w) if (amKey(k)) { amWant(a, k, +q || 1); if (z) a.fr.add(k); } a.x = new Map(x); }
 } catch (e) { if (e.code !== 'ENOENT') console.error('amigos.json', e.message); }
+
+/* ===== COMERCIO ENTRE AMIGOS =====
+   El servidor hace de árbitro. Guarda lo que ofrece cada quien; si alguien cambia algo, los dos «acepto» se borran.
+   Cuando los dos aceptan, pide a cada uno que aparte lo suyo (c → r) y solo entonces reparte (h). Si uno no puede,
+   se anula (x) y cada quien recupera lo que apartó. El que se desconecte a la mitad pregunta después cómo terminó.
+   Solo dinero (d): uno dice cuánto da y el otro lo acepta; se cierra con los mismos dos pasos. */
+const TRA = new Map(), TR_MAX = 12, TR_SUP = new Set(['raw', 'cooked', 'dirty', 'clean', 'kit', 'med', 'anti']), TR_ACC = new Set(['scope', 'scope4', 'ext', 'grip', 'sil', 'bay', 'inc', 'tam', 'gat', 'tub', 'lin', 'pua', 'bat', 'cal']);
+// solo pasan objetos que existen, con cantidades posibles
+const traIt = it => {
+  if (!it || typeof it !== 'object') return null;
+  const n = Math.trunc(Number(it.n)), N = n > 0 && n <= 99999, w = it.w, i = (v, m) => Number.isInteger(v) && v >= 0 && v <= m, ac = o => { const q = {}; for (const a of TR_ACC) if (o && typeof o === 'object' && o[a] !== undefined) q[a] = o[a] ? 1 : 0; return q; };
+  switch (it.k) {
+    case 'gun': { if (!i(w, 14) || w === 7 || w === 8 || !i(it.rar, 4)) return null; const q = ac(it.acc), acc = {}; for (const a in q) if (q[a]) acc[a] = true; return { k: 'gun', w, rar: it.rar, acc, mag: Math.trunc(num(it.mag, 0, 400)), n: 0, dur: Number.isFinite(it.dur) ? Math.max(1, Math.min(99999, Math.trunc(it.dur))) : null }; }
+    case 'arm': return i(w, 14) && w && w !== 7 && w !== 8 && i(it.q, 4) ? { k: 'arm', w, q: it.q, ac: ac(it.ac) } : null;
+    case 'ammo': return i(w, 14) && N ? { k: 'ammo', w, n } : null;
+    case 'sup': return TR_SUP.has(it.t) && N ? { k: 'sup', t: it.t, n } : null;
+    case 'acc': return TR_ACC.has(it.t) && N ? { k: 'acc', t: it.t, n } : null;
+    case 'part': case 'fuel': return N ? { k: it.k, n } : null;
+    case 'rop': return i(it.s, 4) && i(it.i, 20) && it.i ? { k: 'rop', s: it.s, i: it.i } : null;
+  }
+  return null;
+};
+const traP = (T, i) => T.r && T.r.players.get(T.u[i]), traVivo = T => T.st === 'a' || T.st === 'c';
+const traOf = p => { for (const T of TRA.values()) if (T.r === p.room && traVivo(T) && T.u.includes(p.id)) return T; return null; };
+const traRes = (T, i) => ({ t: 'tr', id: T.id, m: T.m, ...(T.sd ? { sd: 1, n: T.n[1 - i] } : {}), ...(T.st === 'h' ? { k: 'h', got: T.o[1 - i] } : T.st === 'x' ? { k: 'x', why: T.why } : { k: 'w' }) });
+const traSt = (T, solo) => { for (const i of [0, 1]) if (solo === undefined || solo === i) send(traP(T, i), { t: 'tr', k: 'st', id: T.id, rv: T.rv, q: T.q[i], me: T.o[i], he: T.o[1 - i], ok: [T.ok[i], T.ok[1 - i]], by: solo === undefined && T.by === 1 - i ? 1 : 0 }); };
+const traFin = (T, st, why) => { if (!traVivo(T)) return; T.st = st; T.why = why || ''; T.t = Date.now(); for (const i of [0, 1]) send(traP(T, i), traRes(T, i)); T.r = null; };
+// ¿por qué no pueden comerciar estos dos ahora?
+function traNo(r, p, q) {
+  if (r.br && r.started) return 'En Battle Royale no se comercia';
+  if (!q || !q.ws || q === p) return 'Ya no está aquí';
+  const a = !!(r.started && p.play), b = !!(r.started && q.play); if (a !== b) return q.name + (b ? ' ya está en la partida' : ' todavía está en el lobby');
+  if (a) { if (!p.s || !q.s || (p.s[8] | q.s[8]) & 33) return 'Ahora no se puede: hay alguien caído'; if (Math.hypot(p.s[0] - q.s[0], p.s[2] - q.s[2]) > 14) return 'Acércate más a ' + q.name; }
+  if (traOf(p)) return 'Ya estás comerciando'; if (traOf(q)) return q.name + ' está comerciando con otra persona';
+  return '';
+}
+function traAbre(r, a, b, d) {
+  a.trQ = b.trQ = null; const T = { id: 't' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex'), r, m: r.started && a.play ? 'j' : 'l', u: [a.id, b.id], s: [crypto.randomBytes(9).toString('hex'), crypto.randomBytes(9).toString('hex')], o: [{ i: [], d: 0 }, { i: [], d: 0 }], ok: [0, 0], rd: [0, 0], q: [0, 0], rv: 0, by: -1, st: 'a', t: Date.now(), c: [0, 0], why: '', n: [a.name, b.name] };
+  if (d) { T.sd = 1; T.o[0].d = d; T.ok = [1, 1]; T.rv = 1; T.st = 'c'; }
+  if (TRA.size > 3000) for (const [k, v] of TRA) { if (!traVivo(v)) TRA.delete(k); if (TRA.size < 2500) break; }
+  TRA.set(T.id, T); [a, b].forEach((p, i) => { const o = i ? a : b; send(p, { t: 'tr', k: 'o', id: T.id, s: T.s[i], m: T.m, w: o.id, n: o.name, c: o.col, ...(d ? { sd: d } : {}) }); }); if (d) traCierra(T); else traSt(T);
+}
+const traCierra = T => { for (const k of [0, 1]) send(traP(T, k), { t: 'tr', k: 'c', id: T.id, rv: T.rv, me: T.o[k], he: T.o[1 - k] }); };
+G.tr = (p, m, r) => {
+  const n = Date.now(), no = why => send(p, { t: 'tr', k: 'x', why });
+  if (m.k === 'q' || m.k === 'd') { // pedir (q) u ofrecer solo dinero (d)
+    const q = r.players.get(String(m.to)); const d = m.k === 'd' ? Math.trunc(num(Number(m.d), 0, 1e9)) : 0; if (n - (p.trT || 0) < 1200 || m.k === 'd' && d < 1) return; p.trT = n; const e = traNo(r, p, q); if (e) return no(e);
+    if (!d && q.trQ && !q.trQ.d && q.trQ.to === p.id && n - q.trQ.t < 25000) return traAbre(r, q, p); p.trQ = { to: q.id, t: n, d }; send(q, { t: 'tr', k: 'q', id: p.id, n: p.name, ...(d ? { d } : {}) }); return send(p, { t: 'tr', k: 'e', n: q.name, ...(d ? { d } : {}) });
+  }
+  if (m.k === 'a') { // contestar
+    const q = r.players.get(String(m.to)); if (!q || !q.trQ || q.trQ.to !== p.id || n - q.trQ.t > 25000) return m.v ? no('Esa invitación ya venció') : undefined; const d = q.trQ.d || 0;
+    if (m.v && d !== Math.trunc(Number(m.d) || 0)) return send(p, { t: 'tr', k: 'q', id: q.id, n: q.name, ...(d ? { d } : {}) }); // cambió la cantidad: que la vea antes de aceptar
+    if (!m.v) { q.trQ = null; return send(q, { t: 'tr', k: 'x', why: p.name + (d ? ' no aceptó el dinero' : ' no quiere comerciar ahora') }); }
+    const e = traNo(r, p, q); if (e) { q.trQ = null; return no(e); } return traAbre(r, q, p, d);
+  }
+  const T = TRA.get(String(m.id)), i = T ? T.u.indexOf(p.id) : -1; if (i < 0) return m.id ? send(p, { t: 'tr', k: 'x', id: String(m.id).slice(0, 40), why: '' }) : undefined; if (!traVivo(T)) return send(p, traRes(T, i));
+  switch (m.k) {
+    case 's': return T.st === 'a' ? traSt(T, i) : undefined;
+    case 'of': { if (T.st !== 'a') return; const L = (Array.isArray(m.i) ? m.i : []).slice(0, TR_MAX).map(traIt); if (L.some(x => !x)) return traSt(T); T.o[i] = { i: L, d: Math.trunc(num(Number(m.d), 0, 1e9)) }; T.q[i] = Math.trunc(num(Number(m.q), 0, 1e9)); T.rv++; T.ok = [0, 0]; T.c[i] = n; T.by = i; T.t = n; return traSt(T); }
+    case 'ok': { if (T.st !== 'a') return; const v = m.v ? 1 : 0; if (v && (m.rv !== T.rv || n - T.c[1 - i] < 1500 || !T.o.some(o => o.i.length || o.d))) return traSt(T); T.ok[i] = v; T.by = -1; T.t = n; if (!T.ok[0] || !T.ok[1]) return traSt(T); T.st = 'c'; return traCierra(T); }
+    case 'r': if (T.st !== 'c') return; T.rd[i] = 1; if (T.rd[0] && T.rd[1]) traFin(T, 'h'); return;
+    case 'n': if (T.st !== 'c' || T.rd[i]) return; return traFin(T, 'x', p.name + ': ' + (cleanWhy(m.why) || 'no se pudo completar'));
+    case 'z': if (T.st === 'a') traFin(T, 'x', p.name + ' canceló el intercambio'); return;
+  }
+};
+const cleanWhy = s => String(s || '').replace(/[<>&"'`]/g, '').slice(0, 80);
+setInterval(() => {
+  const n = Date.now();
+  for (const [k, T] of TRA) {
+    if (T.st === 'c') { if (n - T.t > 9000) traFin(T, 'x', 'Se cortó la conexión: cada quien recupera lo suyo'); continue; }
+    if (T.st !== 'a') { if (n - T.t > 6048e5) TRA.delete(k); continue; }
+    const a = traP(T, 0), b = traP(T, 1), f = p => !p || !p.ws && n - p.gone > 6000; if (f(a) || f(b)) { traFin(T, 'x', 'La otra persona se desconectó'); continue; }
+    if (T.m === 'l' ? a.play || b.play : !T.r.started) { traFin(T, 'x', T.m === 'l' ? 'La partida empezó: el intercambio se canceló' : 'La partida terminó'); continue; }
+    if (T.m === 'j' && a.s && b.s && Math.hypot(a.s[0] - b.s[0], a.s[2] - b.s[2]) > 22) { traFin(T, 'x', 'Se alejaron demasiado'); continue; }
+    if (n - T.t > 600000) traFin(T, 'x', 'Pasó mucho tiempo sin cambios');
+  }
+}, 1000);
 
 // el administrador ve a cada quien y puede sacarlo de la partida
 if (CTA.gancho) CTA.gancho({
