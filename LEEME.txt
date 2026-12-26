@@ -41,6 +41,8 @@ CÓMO SE JUEGA EN GRUPO
   BATTLE ROYALE. Para jugar con amigos toca INVITAR junto a su nombre (el lobby
   se crea solo) o CREAR LOBBY. Cada quien elige su personaje, su arma, su ropa
   y sus bailes, y toca ESTOY LISTO. El anfitrión empieza.
+  Bailes: toca un baile para verlo y EQUIPAR para llevarlo en tu ruleta de 8 (QUITAR deja el hueco libre).
+  Los compartidos también se equipan; bailan de dos: Tango, El vuelo, Palmas y los de siempre.
   Los que lleguen tarde también pueden entrar.
   La HISTORIA se juega a solas: si hay alguien más en tu lobby sale con
   candado, y los otros dos modos siguen abiertos.
