@@ -87,23 +87,105 @@ const FALTAN = (() => {
 })();
 if (FALTAN.length) console.error('ATENCIÓN: falta subir (o es de otra versión): ' + FALTAN.join(', '));
 
+/* ===== PÁGINAS DE LA APP: privacidad, términos, borrar la cuenta, enlace con la app de Android y apertura sin internet =====
+   Google Play pide que estas direcciones existan. Se completan con dos variables de Render: CONTACTO (un correo o una página
+   para escribirle a quien publica el juego) y APP_HUELLA (la huella SHA-256 que da Play Console en «Firma de apps»). */
+const HUELLAS = (() => { const L = (('8E:87:61:47:E5:BF:31:AC:B6:75:63:5B:E7:4B:E5:3D:F7:06:CE:08:C3:64:10:ED:8E:53:F5:AB:7D:10:1A:F2') + ' ' + String(process.env.APP_HUELLA || '')).toUpperCase().match(/(?:[0-9A-F]{2}:){31}[0-9A-F]{2}/g) || []; return [...new Set(L)]; })();
+const PAG_E = PAGE ? '"' + crypto.createHash('sha1').update(fs.readFileSync(PAGE)).digest('hex').slice(0, 20) + '"' : '""';
+const WEB = (() => {
+  const x = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), c = String(process.env.CONTACTO || '').trim().slice(0, 200), au = String(process.env.APP_AUTOR || '').trim().slice(0, 60);
+  const CO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) ? '<a href="mailto:' + x(c) + '">' + x(c) + '</a>' : /^https:\/\/\S+$/.test(c) ? '<a href="' + x(c) + '">' + x(c) + '</a>' : 'los datos de contacto que aparecen en la ficha de Zombie Blocks en Google Play', DE = au ? x(au) : 'un desarrollador independiente';
+  const pag = (t, h) => Buffer.from(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1115"><title>${t} · Zombie Blocks</title><style>
+:root{color-scheme:dark}body{margin:0;background:#0b1115;color:#dfe8ee;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:720px;margin:0 auto;padding:22px 18px 60px}h1{font-size:26px;line-height:1.2;margin:.2em 0 .3em;color:#fff}h2{font-size:18px;margin:1.7em 0 .4em;color:#ffd76a}a{color:#7ecbff}li{margin:.35em 0}small,.s{color:#9fb0bb}
+nav{font-size:14px;margin-bottom:18px}nav a{margin-right:14px}label{display:block;font-weight:700;margin:14px 0 4px}input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #ffffff40;background:#05090d;color:#fff;font:inherit}button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#ff5a3a;color:#fff;font:800 16px system-ui;cursor:pointer}button:disabled{opacity:.5}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:500}.ck input{margin-top:6px;width:18px;height:18px}#r{margin-top:16px;padding:12px 14px;border-radius:10px;background:#ffffff14;display:none}#r.ok{background:#1d5a3a}#r.mal{background:#6a2620}</style></head><body><main><nav><a href="/privacidad">Privacidad</a><a href="/terminos">Términos y reglas</a><a href="/borrar-cuenta">Borrar mi cuenta</a></nav>${h}</main></body></html>`);
+  const PRI = pag('Política de privacidad', `<h1>Política de privacidad de Zombie Blocks</h1><p class="s">Última actualización: 27 de diciembre de 2026</p>
+<p>Zombie Blocks es un juego de supervivencia. Lo publica ${DE}. Aquí se explica, en palabras sencillas, qué datos usa el juego y para qué. <b>No pedimos correo, teléfono, ubicación, contactos, fotos, cámara ni micrófono. No hay anuncios y no vendemos datos a nadie.</b></p>
+<h2>Qué datos usamos</h2><ul>
+<li><b>Tu cuenta:</b> el nombre que eliges y tu clave. La clave no se guarda: solo queda una huella cifrada que nadie puede leer, tampoco nosotros. También guardamos cuándo se creó la cuenta y cuándo entraste por última vez.</li>
+<li><b>Tu progreso:</b> dinero del juego, personajes, armas, ropa, pase de batalla y partidas guardadas.</li>
+<li><b>Tus amigos:</b> un número de jugador, a quién agregaste, tus solicitudes y a quién bloqueaste. Los demás jugadores ven tu nombre, tu número, tu personaje, tu nivel y si estás en línea.</li>
+<li><b>El chat:</b> tus mensajes les llegan a las personas de tu partida. El servidor recuerda los últimos mensajes de cada persona durante una hora como máximo, solo para poder revisar un reporte. Si alguien te reporta, esos mensajes quedan junto al reporte hasta que se revisa.</li>
+<li><b>Tus compras:</b> las cobra Google Play. Nosotros recibimos el número de la compra y el producto, para entregártelo. Nunca vemos tu tarjeta, tu correo ni tu nombre de Google.</li>
+<li><b>Datos técnicos:</b> la dirección de internet (IP) desde la que te conectas, que se usa durante una hora como máximo para frenar intentos de adivinar claves. El proveedor del servidor puede guardar registros técnicos de conexión.</li></ul>
+<h2>Qué se guarda en tu teléfono</h2><p>Tus ajustes, tu sesión y una copia sellada de tu cuenta y tu progreso, para que no pierdas nada si el servidor se reinicia. También los archivos del juego, para que abra más rápido y puedas jugar sin internet. Se borran al borrar los datos de la app o del navegador.</p>
+<h2>Para qué los usamos</h2><p>Para que puedas entrar, guardar tu progreso, jugar con otras personas, recibir lo que compras y mantener el juego limpio de trampas y malos tratos. Para nada más.</p>
+<h2>Con quién se comparten</h2><ul><li><b>Render</b> (y su red, Cloudflare): el servicio donde funciona el servidor del juego.</li><li><b>Google Play:</b> la tienda que instala la app y cobra las compras.</li></ul><p>Los datos viajan siempre cifrados (HTTPS). No se los damos a nadie más, salvo que una ley nos obligue.</p>
+<h2>Cuánto tiempo los guardamos</h2><p>Mientras tengas la cuenta. Cuando la borras, se eliminan la cuenta, el progreso, tu lista de amigos y los reportes sobre ti. De las compras solo queda un número sin tu nombre, para que no se entreguen dos veces.</p>
+<h2>Cómo borrar tu cuenta y tus datos</h2><ul><li>En el juego: toca tu nombre → <b>MI CUENTA</b> → <b>Borrar mi cuenta</b>.</li><li>Sin el juego: en <a href="/borrar-cuenta">esta página</a>.</li></ul>
+<h2>Edad</h2><p>El juego es para mayores de 13 años. Si eres madre, padre o tutor y crees que un menor de 13 creó una cuenta, escríbenos y la borramos.</p>
+<h2>Tus derechos y contacto</h2><p>Puedes pedirnos ver, corregir o borrar tus datos, o preguntarnos lo que quieras, en ${CO}.</p>
+<h2>Cambios</h2><p>Si esto cambia, publicaremos aquí la versión nueva con su fecha.</p>`);
+  const TER = pag('Términos y reglas', `<h1>Términos de uso y reglas de la comunidad</h1><p class="s">Última actualización: 27 de diciembre de 2026</p>
+<p>Al crear una cuenta en Zombie Blocks aceptas lo que dice esta página y la <a href="/privacidad">política de privacidad</a>. Lo publica ${DE}.</p>
+<h2 id="reglas">Reglas para jugar y para el chat</h2><ul><li>Trata bien a los demás. No se permiten insultos, acoso, amenazas, odio contra nadie, contenido sexual ni violencia real.</li><li>No publiques datos personales, tuyos o de otros: nombres completos, teléfonos, direcciones o claves.</li><li>No te hagas pasar por otra persona ni por el equipo del juego, y no uses nombres ofensivos.</li><li>No hagas trampas, no uses programas que cambien el juego y no molestes el funcionamiento del servidor.</li><li>No vendas ni cambies cuentas, objetos o dinero del juego por dinero de verdad.</li></ul>
+<p>En el chat, en el lobby y en tu lista de amigos puedes <b>🚩 reportar</b> y <b>🚫 bloquear</b> a cualquier jugador. Revisamos los reportes. Quien no cumpla las reglas puede quedarse sin chat, ser sacado de la partida o perder su cuenta.</p>
+<h2>Tu cuenta</h2><p>Tienes que tener 13 años o más. Eres responsable de tu clave: no la compartas. Puedes <a href="/borrar-cuenta">borrar tu cuenta</a> cuando quieras.</p>
+<h2>Compras con dinero real</h2><ul><li>En la 🛒 tienda hay personajes, armas legendarias y el pase de batalla. El precio exacto, en tu moneda y con impuestos, es el que te muestra Google Play antes de pagar.</li><li>Los personajes y el pase también se consiguen jugando, sin pagar. Las armas legendarias con las que empiezas una partida solo se consiguen en la tienda o si te las regala el administrador; dentro de la partida sí aparecen otras.</li><li>Un <b>personaje</b> o un <b>arma legendaria</b> es para siempre en tu cuenta y se puede recuperar con «Restaurar compras». El arma sale contigo en cada partida nueva; la copia que llevas se gasta como cualquier otra.</li><li>El <b>pase de batalla</b> vale para la semana en curso y se reinicia los lunes; la tienda te dice cuánto le queda antes de pagar. Si le quedan menos de dos días, también te vale para la semana siguiente.</li><li>Lo que compras es una licencia para usarlo dentro del juego. No es dinero, no se cambia por dinero y no se puede revender.</li><li>Los cobros, cancelaciones y devoluciones los maneja Google Play con sus propias reglas. Si algo que pagaste no te llegó, abre la tienda del juego y toca «Restaurar compras»; si sigue sin llegar, escríbenos.</li></ul>
+<h2>El juego</h2><p>Hacemos lo posible para que funcione siempre, pero puede tener fallos, cambiar o detenerse. Podemos ajustar precios, premios y equilibrio del juego. Los objetos y el dinero del juego no tienen valor fuera de él.</p>
+<h2>Contacto</h2><p>Para dudas, problemas con una compra o avisos: ${CO}.</p>`);
+  const BOR = pag('Borrar mi cuenta', `<h1>Borrar mi cuenta de Zombie Blocks</h1><p>Desde aquí puedes borrar tu cuenta sin abrir el juego. Se eliminan para siempre tu nombre, tu clave, tu progreso, tus personajes, tus partidas guardadas y tu lista de amigos.</p><p class="s">Las compras hechas con Google Play quedan en tu cuenta de Google. Si quieres una devolución, pídela en Google Play.</p>
+<form id="f"><label for="n">Tu nombre en el juego</label><input id="n" type="text" maxlength="16" autocomplete="username" required><label for="p">Tu clave</label><input id="p" type="password" autocomplete="current-password" required><label class="ck"><input id="c" type="checkbox" required><span>Entiendo que se borra todo y que no se puede recuperar.</span></label><button id="b">BORRAR MI CUENTA</button></form><div id="r" role="alert"></div>
+<h2>¿Olvidaste la clave?</h2><p>Si tienes la cuenta abierta en tu teléfono, bórrala desde el juego: toca tu nombre → <b>MI CUENTA</b> → <b>Borrar mi cuenta</b>. Si no, escríbenos a ${CO} con el nombre de tu cuenta.</p>
+<script>(function(){var f=document.getElementById('f'),b=document.getElementById('b'),r=document.getElementById('r');function di(t,c){r.textContent=t;r.className=c;r.style.display='block';}
+function pide(k,o){return fetch('/cta/accounts:'+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(q){return q.json().catch(function(){return{};}).then(function(j){if(!q.ok)throw Error(j.error&&j.error.message||'ERROR');return j;});});}
+f.onsubmit=function(e){e.preventDefault();b.disabled=true;di('Un momento…','');pide('signInWithPassword',{name:document.getElementById('n').value,password:document.getElementById('p').value}).then(function(s){return pide('delete',{idToken:s.idToken});}).then(function(){f.style.display='none';di('Listo: tu cuenta y sus datos quedaron borrados.','ok');try{var c=JSON.parse(localStorage.zbCops||'{}');Object.keys(c).forEach(function(k){if(k===document.getElementById('n').value.toLowerCase().trim())delete c[k];});localStorage.zbCops=JSON.stringify(c);}catch(x){}},function(e){b.disabled=false;var m=e.message;di(/NO_ESTA/.test(m)?'No encontramos esa cuenta en el servidor. Revisa el nombre. Si solo la usaste en un teléfono, bórrala desde el juego en ese teléfono: MI CUENTA → Borrar mi cuenta.':/INVALID/.test(m)?'El nombre o la clave no son correctos.':/TOO_MANY/.test(m)?'Demasiados intentos. Espera unos minutos y prueba otra vez.':/ADMIN/.test(m)?'La cuenta del administrador no se puede borrar.':'No se pudo. Revisa tu internet y prueba otra vez.','mal');});};})();</script>`);
+  return { '/privacidad': PRI, '/terminos': TER, '/borrar-cuenta': BOR };
+})();
+/* El teléfono guarda el juego para que abra rápido aunque no haya internet o el servidor esté dormido. Siempre se intenta primero
+   la versión nueva; si en cuatro segundos no llega (o contesta la página de espera de Render), se abre la guardada y la nueva queda
+   lista para la próxima vez. Con la variable SIN_COPIA=1 los teléfonos borran esa copia. */
+const SWJ = Buffer.from(process.env.SIN_COPIA ? `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('zb-'))await caches.delete(k);await self.registration.unregister();})()));` : `'use strict';
+const C = 'zb-${BUILD}-${PAG_E.slice(1, 9)}', K = 'zb-sonidos', F = ['/three.min.js', '/app.webmanifest', '/icono-192.png', '/icono-512.png'], mia = r => r && r.ok && r.headers.get('X-Zombie');
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(C), p = await fetch('/', { cache: 'no-cache' }); if (!mia(p)) throw Error('esa no es la página del juego'); await c.put('/', p);
+  await Promise.all(F.map(async u => { const r = await fetch(u).catch(() => null); if (r && r.ok) await c.put(u, r); })); await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('zb-') && k !== C && k !== K) await caches.delete(k);
+  const s = await caches.open(K); if ((await s.keys()).length > 160) await caches.delete(K); await self.clients.claim();
+})()));
+async function pagina(e) {
+  const c = await caches.open(C), g = await c.match('/'), red = fetch(e.request).then(async r => { if (mia(r)) { await c.put('/', r.clone()); return r; } if (g) throw 0; return r; });
+  if (!g) return red; e.waitUntil(red.catch(() => {})); return Promise.race([red, new Promise((_, no) => setTimeout(no, 4000))]).catch(() => g);
+}
+async function copia(n, r, k) { const c = await caches.open(n), g = await c.match(k); if (g) return g; const x = await fetch(r); if (x.status === 200) c.put(k, x.clone()).catch(() => {}); return x; }
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (r.mode === 'navigate') { if (u.pathname === '/' || u.pathname === '/index.html') e.respondWith(pagina(e)); return; }
+  if (u.pathname.startsWith('/sonidos/') && u.search) e.respondWith(copia(K, r, r.url)); else if (F.includes(u.pathname)) e.respondWith(copia(C, r, u.pathname));
+});`);
+function webApp(req, res, u) {
+  const va = (t, b, h) => { res.writeHead(200, { 'Content-Type': t, 'Content-Length': b.length, 'Cache-Control': 'no-cache', ...h }); res.end(req.method === 'HEAD' ? undefined : b); return true; }, w = u.length > 1 && u.endsWith('/') ? u.slice(0, -1) : u;
+  if (Object.hasOwn(WEB, w)) return va('text/html; charset=utf-8', WEB[w], { 'X-Content-Type-Options': 'nosniff' });
+  if (u === '/sw.js') return va('text/javascript; charset=utf-8', SWJ, { 'Service-Worker-Allowed': '/' });
+  if (u === '/.well-known/assetlinks.json') return va('application/json', Buffer.from(JSON.stringify(HUELLAS.length ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: CTA.paquete || 'com.zombieblocks.supervivencia', sha256_cert_fingerprints: HUELLAS } }] : [])));
+  return false;
+}
+/* lo último que escribió cada quien (una hora y solo en memoria): se usa únicamente si alguien lo reporta */
+const DIC = new Map(), dicho = (p, s) => { if (p.uid && s) { const L = DIC.get(p.uid) || []; L.push([Date.now(), s]); if (L.length > 8) L.shift(); DIC.delete(p.uid); DIC.set(p.uid, L); if (DIC.size > 400) DIC.delete(DIC.keys().next().value); } return CTA.filtra ? CTA.filtra(s) : s; };
+const callado = p => { if (!p.uid || !CTA.mudo || !CTA.mudo(p.uid)) return false; send(p, { t: 'mudo' }); return true; };
+setInterval(() => { const n = Date.now(); for (const [k, L] of DIC) if (n - L[L.length - 1][0] > 3600000) DIC.delete(k); }, 300000).unref();
+
 const SOUND = /^\/sonidos\/((?:(?:armas|zombis|autos|helicoptero)\/)?([a-z0-9-]{1,60}\.ogg|LICENCIAS\.txt))$/;
 const oggs = d => { try { return fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? oggs(path.join(d, e.name)) : /\.ogg$/.test(e.name) ? 1 : 0), 0); } catch (e) { return 0; } }, SOUNDS = oggs(path.join(__dirname, 'sonidos')) || (fs.readdirSync(__dirname).filter(n => /\.ogg$/.test(n)).length);
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   if (u === '/health') { res.end('ok'); return; }
-  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, archivos: FALTAN.length ? 'FALTA SUBIR: ' + FALTAN.join(', ') : 'completos', sonidos: SOUNDS, cuentas: CTA.on ? 'activadas' + (CTA.own ? ', con nombre y clave' : ', en Firebase') : 'apagadas', ...(CTA.own ? { registrados: CTA.total(), sello: CTA.fijo ? 'fijo' : 'del disco' } : {}), memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', en_linea: [...amgS].filter(a => !a.oc).length, salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
+  if (u === '/estado') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ version: BUILD, archivos: FALTAN.length ? 'FALTA SUBIR: ' + FALTAN.join(', ') : 'completos', sonidos: SOUNDS, cuentas: CTA.on ? 'activadas' + (CTA.own ? ', con nombre y clave' : ', en Firebase') : 'apagadas', ...(CTA.own ? { registrados: CTA.total(), sello: CTA.fijo ? 'fijo' : 'del disco', tienda: CTA.tienda(), revisor: CTA.conRevisor ? 'cuenta lista' : 'sin poner', app: HUELLAS.length > 1 ? 'enlazada' : HUELLAS.length ? 'falta la huella de Google Play' : 'sin enlazar' } : {}), memoria: Math.round(process.memoryUsage().rss / 1048576) + ' MB', en_linea: [...amgS].filter(a => !a.oc).length, salas: [...rooms.values()].map(r => ({ jugadores: online(r).size, empezada: r.started, mundo: r.sim ? r.sim.ready ? r.sim.stat : 'creándose' : 'parado' })) })); return; }
   if (u === '/trato') { const q = new URL(req.url, 'http://x').searchParams, k = String(q.get('i') || '').slice(0, 40), T = TRA.get(k), i = T ? T.s.indexOf(String(q.get('s'))) : -1; res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(i < 0 ? { t: 'tr', k: 'x', id: k, why: '' } : traRes(T, i))); return; }
   if (u === '/cuenta') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify({ ...CTA.config(), t: Date.now() })); return; }
   if (u.startsWith('/cta/') && CTA.http) { CTA.http(req, res, u); return; }
+  if ((req.method === 'GET' || req.method === 'HEAD') && webApp(req, res, u)) return;
   if (APP_F[u]) { const [t, b] = APP_F[u]; res.writeHead(200, { 'Content-Type': t, 'Content-Length': b.length, 'Cache-Control': 'public, max-age=3600' }); res.end(b); return; }
   if (u === '/three.min.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' }); fs.createReadStream(path.join(__dirname, 'three.min.js')).on('error', () => res.end()).pipe(res); return; }
   // sonidos: en su carpeta (sonidos/armas/pistola.ogg) o sueltos junto a server.js, que es como quedan al subirlos desde el teléfono
   const so = SOUND.exec(u), sf = so && [path.join('sonidos', so[1]), path.join('sonidos', so[2]), so[2]].map(q => path.join(__dirname, q)).find(q => fs.existsSync(q));
   if (sf) { res.writeHead(200, { 'Content-Type': so[2].endsWith('.ogg') ? 'audio/ogg' : 'text/plain; charset=utf-8', 'Content-Length': fs.statSync(sf).size, 'Cache-Control': so[2].endsWith('.ogg') ? 'public, max-age=31536000, immutable' : 'no-cache' }); fs.createReadStream(sf).on('error', () => res.end()).pipe(res); return; }
   if ((u === '/' || u === '/index.html') && PAGE) {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-    fs.createReadStream(PAGE).pipe(res); return;
+    // si el teléfono ya tiene esta misma página no se le vuelve a mandar
+    const h = { 'Cache-Control': 'no-cache', ETag: PAG_E, 'X-Zombie': String(BUILD) }; if (String(req.headers['if-none-match'] || '').replace(/^W\//, '') === PAG_E) { res.writeHead(304, h); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...h }); fs.createReadStream(PAGE).pipe(res); return;
   }
   res.writeHead(404); res.end('No encontrado');
 });
@@ -375,8 +457,8 @@ const G = {
   char(p, m) { p.char = charOf(m.char); pushRoom(p.room); },
   // un mensaje corto en la sala: uno de los preparados (i) o escrito (s)
   say(p, m, r) {
-    const n = Date.now(); if (p.vis || p.play || n - (p.sayT || 0) < 600) return; p.sayT = n;
-    const s = String(m.s || '').replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 60), o = { t: 'say', id: p.id, i: num(Math.trunc(Number(m.i)) || 0, 0, 7), ...(s ? { s } : {}) };
+    const n = Date.now(); if (p.vis || p.play || n - (p.sayT || 0) < 600) return; p.sayT = n; if (m.s && callado(p)) return;
+    const s = String(m.s || '').replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, 60), o = { t: 'say', id: p.id, i: num(Math.trunc(Number(m.i)) || 0, 0, 7), ...(s ? { s: dicho(p, s) } : {}) };
     for (const q of r.players.values()) if (!q.play) send(q, o);
   },
   // la ropa y la mochila que lleva puestas (un número); la ven los demás
@@ -547,7 +629,7 @@ const G = {
       case 'hs': case 'sw': break;
       case 'cn': { const n = Date.now(); if (p.char !== 6 || !Array.isArray(m.p) || m.p.length !== 3 || !fin(...m.p) || !p.s || Math.hypot(m.p[0] - p.s[0], m.p[2] - p.s[2]) > 90 || n - (p.cnT || 0) < 30 && m.s < 2) return; p.cnT = n;
         if (m.b) { if (n - (p.cbT || 0) < 500) delete m.b; else p.cbT = n; } m.s = num(m.s | 0, 0, 3); m.T = num(+m.T, 0, 24); m.n = num(m.n | 0, 0, 5); break; }
-      case 'ch': m.s = String(m.s || '').slice(0, 120); delete m.n; if (oc(r, p)) m.n = p.name; break;
+      case 'ch': { const n = Date.now(); if (n - (p.chT || 0) < 350 || callado(p)) return; p.chT = n; } m.s = dicho(p, String(m.s || '').slice(0, 120)); delete m.n; if (oc(r, p)) m.n = p.name; break;
       case 'sy?': return toSim(r, m);
       case 'bt': return Number.isInteger(m.i) && (m.c === 1 || m.c === 2) ? toSim(r, { t: 'x', k: 'bt', i: m.i, c: m.c, from: p.id }) : undefined; // retar o sobornar al jefe de una horda
       default: return; // zombis, animales, saqueadores, campamento y efectos de jefes: solo el mundo
@@ -605,7 +687,7 @@ const amAv = (a, m, g) => amAll(a, { k: 'av', m, g: g ? 1 : 0 });
 const amPut = (M, k, v) => { let s = M.get(k); if (!s) M.set(k, s = new Set()); s.add(v); }, amCut = (M, k, v) => { const s = M.get(k); if (s && s.delete(v) && !s.size) M.delete(k); };
 function amRec(f) {
   let a = amg.get(f); if (a) return a; if (amg.size >= AM_DIR) amSweep();
-  a = { f, i: amNum(f), n: 'Jugador', b: 'jugador', c: 0, l: 1, v: [0, 0, 0], t: 0, ok: false, ws: new Set(), w: new Map(), x: new Map(), rj: new Map(), fr: new Set(), iv: new Map(), ak: new Map(), m: 0, pid: '', uid: '', tk: null, tkE: 0, sent: '', bT: 0, bQ: null, aL: [] };
+  a = { f, i: amNum(f), n: 'Jugador', b: 'jugador', c: 0, l: 1, v: [0, 0, 0], t: 0, ok: false, ws: new Set(), w: new Map(), x: new Map(), rj: new Map(), fr: new Set(), iv: new Map(), ak: new Map(), bl: new Set(), m: 0, pid: '', uid: '', tk: null, tkE: 0, sent: '', bT: 0, bQ: null, aL: [] };
   amg.set(f, a); amPut(amgN, a.i, f); return a;
 }
 // demasiada gente apuntada: se olvidan los que hace más tiempo que no entran
@@ -641,12 +723,12 @@ function amView(a, M) {
     else if (b.ok || !a.fr.has(k)) { a.fr.delete(k); E.push({ ...amCard(b), ...pi(b) }); }
     else F.push({ ...amCard(b), s: 0, t: b.t });
   }
-  for (const f of amgQ.get(a.f) || []) { const b = amg.get(f); if (b && amPide(a, b) && R.length < 40) R.push({ ...amCard(b), ...pi(b), t: b.w.get(a.f) }); }
+  for (const f of amgQ.get(a.f) || []) { const b = amg.get(f); if (b && !a.bl.has(f) && amPide(a, b) && R.length < 40) R.push({ ...amCard(b), ...pi(b), t: b.w.get(a.f) }); }
   for (const [f, e] of [...a.iv]) {
-    const b = amg.get(f), r = rooms.get(e.code); if (!b || !r || r.sid !== e.sid || n - e.t > AM_INV || r === my || !r.players.has(b.pid)) { a.iv.delete(f); continue; }
+    const b = amg.get(f), r = rooms.get(e.code); if (!b || a.bl.has(f) || !r || r.sid !== e.sid || n - e.t > AM_INV || r === my || !r.players.has(b.pid)) { a.iv.delete(f); continue; }
     V.push({ ...amCard(b), id: e.id, au: e.au, q: r.players.size, x: MAX, br: r.br, st: r.started ? 1 : 0 });
   }
-  for (const [f, e] of [...a.ak]) { const b = amg.get(f); if (!b || !my || n - e.t > AM_ASK || M.get(b.pid) === my || !amOn(b, M)) { a.ak.delete(f); continue; } P.push({ ...amCard(b), id: e.id }); }
+  for (const [f, e] of [...a.ak]) { const b = amg.get(f); if (!b || a.bl.has(f) || !my || n - e.t > AM_ASK || M.get(b.pid) === my || !amOn(b, M)) { a.ak.delete(f); continue; } P.push({ ...amCard(b), id: e.id }); }
   return { F, R, E, V, P, W: [...a.w].map(([k, t]) => [k, t, a.fr.has(k) ? 1 : 0]), X: [...a.x] };
 }
 let amT = null; const amSoon = () => { if (!amT) amT = setTimeout(amFlush, 180); };
@@ -678,7 +760,7 @@ function amSolve(b) {
 const amReg = a => { const L = a.uid && CTA.regalos ? CTA.regalos(a.uid) : []; if (L.length) amAll(a, { k: 'reg', u: a.uid, L }); };
 function amEnter(ws, a, m, pid) {
   if (ws.f && ws.f !== a) amExit(ws); ws.f = a; a.ws.add(ws); amgS.add(a); a.ok = true; a.pid = pid; amgP.set(pid, a.f); a.t = Date.now(); a.sent = '';
-  amMe(a, m); amMerge(a, m); amSolve(a); amTell(ws, { k: 'yo', f: a.f, i: a.i, ...(a.uid && CTA.falta && CTA.falta(a.uid) ? { nd: 1 } : {}) }); amReg(a); amFlush(); amKeep();
+  if (Array.isArray(m.B)) a.bl = new Set(m.B.slice(0, 100).map(amKey).filter(Boolean)); amMe(a, m); amMerge(a, m); amSolve(a); amTell(ws, { k: 'yo', f: a.f, i: a.i, ...(a.uid && CTA.falta && CTA.falta(a.uid) ? { nd: 1 } : {}) }); amReg(a); amFlush(); amKeep();
 }
 function amExit(ws) { const a = ws.f; ws.f = null; if (!a || !a.ws.delete(ws) || a.ws.size) return; amgS.delete(a); a.t = Date.now(); amSoon(); setTimeout(amSoon, AM_GR + 300); amKeep(); }
 function amIn(ws, m) {
@@ -746,8 +828,19 @@ const AMH = {
   },
   dno(a, m) { const f = amKey(m.f), b = amg.get(f); if (a.ak.delete(f) && b && !m.z) amAv(b, '✖ ' + a.n + ' no puede ahora'); amSoon(); },
   rok(a, m) { const S = a.uid && CTA.recibido ? CTA.recibido(a.uid, m.L) : []; if (S.length) for (const z of amgS) if (z.uid && CTA.esAdm(z.uid)) amAll(z, { k: 'rgd', L: S.map(e => ({ i: e.i, n: a.n })) }); },
+  // reportar o bloquear a alguien de mi partida (p) o de mis listas (f)
+  rep(a, m) {
+    const b = amA(a, m), L = b && b.uid ? (DIC.get(b.uid) || []).filter(e => Date.now() - e[0] < 3600000).map(e => e[1]).join(' · ').slice(0, 700) : ''; if (!b || !a.uid || !b.uid || !CTA.reporta) return amAv(a, 'No se pudo enviar el reporte');
+    if (!CTA.reporta(a.uid, b.uid, amInt(m.m, 0, 4), L)) return amAv(a, 'Ya recibimos tus reportes: los vamos a revisar'); amAv(a, '🚩 Reporte enviado. Gracias: lo vamos a revisar', 1); for (const z of amgS) if (z.uid && CTA.esAdm(z.uid)) amAll(z, { k: 'rpn' });
+  },
+  blq(a, m) {
+    const b = amA(a, m), f = b ? b.f : m.p ? '' : amKey(m.f); if (!f || f === a.f || b && b.uid && CTA.esAdm && CTA.esAdm(b.uid)) return amAv(a, 'A esa persona no se la puede bloquear'); if (a.bl.size >= 100) return amAv(a, 'Tu lista de bloqueados está llena');
+    a.bl.add(f); amDrop(a, f, Date.now()); a.iv.delete(f); a.ak.delete(f); if (b) { b.iv.delete(a.f); b.ak.delete(a.f); } amAll(a, { k: 'blq', f, p: b ? b.pid : '', n: b ? b.n : '' }); amSoon(); amSave(a); amKeep();
+  },
+  dbl(a, m) { a.bl.delete(amKey(m.f)); amSoon(); },
   tk() {}
 };
+const amA = (a, m) => { const f = m.p ? amgP.get(String(m.p)) : amKey(m.f), b = f && f !== a.f ? amg.get(f) : null; return b || null; };
 H.am = (ws, m) => {
   const k = String(m.k || ''); if (k === 'in') return amIn(ws, m); const a = ws.f, go = () => { if (ws.f === a && Object.hasOwn(AMH, k)) AMH[k](a, m, ws); }; if (!a) return;
   if (!CTA.on || !m.tk || m.tk === a.tk) return go(); // el pase de la cuenta dura una hora: llega uno nuevo de vez en cuando
@@ -793,7 +886,7 @@ const traIt = it => {
   const n = Math.trunc(Number(it.n)), N = n > 0 && n <= 99999, w = it.w, i = (v, m) => Number.isInteger(v) && v >= 0 && v <= m, ac = o => { const q = {}; for (const a of TR_ACC) if (o && typeof o === 'object' && o[a] !== undefined) q[a] = o[a] ? 1 : 0; return q; };
   switch (it.k) {
     case 'gun': { if (!i(w, 14) || w === 7 || w === 8 || !i(it.rar, 4)) return null; const q = ac(it.acc), acc = {}; for (const a in q) if (q[a]) acc[a] = true; return { k: 'gun', w, rar: it.rar, acc, mag: Math.trunc(num(it.mag, 0, 400)), n: 0, dur: Number.isFinite(it.dur) ? Math.max(1, Math.min(99999, Math.trunc(it.dur))) : null }; }
-    case 'arm': return i(w, 14) && w && w !== 7 && w !== 8 && i(it.q, 4) ? { k: 'arm', w, q: it.q, ac: ac(it.ac) } : null;
+    case 'arm': return i(w, 14) && w && w !== 7 && w !== 8 && i(it.q, 3) ? { k: 'arm', w, q: it.q, ac: ac(it.ac) } : null;
     case 'ammo': return i(w, 14) && N ? { k: 'ammo', w, n } : null;
     case 'sup': return TR_SUP.has(it.t) && N ? { k: 'sup', t: it.t, n } : null;
     case 'acc': return TR_ACC.has(it.t) && N ? { k: 'acc', t: it.t, n } : null;

@@ -79,6 +79,8 @@ COMERCIO ENTRE AMIGOS
       aceptaciones se borran y hay que aceptar otra vez.
     - En el lobby se cambian las armas de tu armería, tu ropa y tus entregas.
       En la partida, lo que llevas encima. El dinero, en los dos.
+    - Las armas legendarias de la armería no se intercambian: son de quien las
+      compró o las recibió del administrador.
     - Si a alguien se le corta la conexión en ese momento, el trato se
       completa o se anula entero al volver: nada se pierde ni se repite.
     - En Battle Royale y con los trucos activados no se puede comerciar.
@@ -91,15 +93,71 @@ MONEDAS
 PERSONAJES Y PASE DE BATALLA
   Cada cuenta elige UN personaje la primera vez. Los demás tienen candado.
   El pase está en el lobby, en la pestaña PASE:
-    - Cuesta $50.000 y tiene 50 niveles, 200 de XP cada uno.
+    - Cuesta $500.000 del dinero del juego y tiene 50 niveles, 200 de XP cada uno.
+      También se vende en la TIENDA, con dinero real.
     - Se sube jugando a cualquier modo, y cada reto del día suma 150 de XP.
-    - Da armas, objetos, mochilas, ropa, monedas y XP. En el nivel 50 está el
-      personaje de la semana.
+    - Da armas (hasta calidad épica), objetos, mochilas, ropa, monedas y XP. En
+      el nivel 50 está el personaje de la semana.
+    - Un personaje se consigue de dos formas: ganándolo en el pase o comprándolo
+      en la TIENDA con dinero real.
     - Cada cinco niveles hay un premio gratis, aunque no lo compres.
     - Se reinicia cada lunes a las 5:00 UTC (las 12 de la noche en Colombia,
       Perú, Ecuador y Panamá). Lo ganado sin reclamar se guarda.
   Los objetos ganados esperan en ENTREGAS: menú de las tres rayas, dentro de
   la partida.
+
+TIENDA CON DINERO REAL
+  Está en el lobby, en la pestaña TIENDA. Precios en dólares reales:
+    Cada personaje         5    También se gana en el pase.
+    Pase de batalla        7    También se compra con $500.000 del juego.
+    Cada arma legendaria  20    Solo aquí, o si se la regala el administrador.
+  Son 21 productos: 7 personajes, el pase y 13 armas. El precio que se cobra es el
+  que está puesto en Play Console, en la moneda de cada país.
+    - Para crearlos todos en Google Play sin escribirlos uno por uno: entra con la
+      cuenta Admin, PANEL DE ADMINISTRADOR, PRODUCTOS DE GOOGLE PLAY. Crea lo que
+      falte y no toca lo que ya existe. La cuenta de servicio necesita en Play
+      Console el permiso «Administrar la presencia en Play Store».
+    - Solo se puede pagar dentro de la app instalada desde Google Play. En el
+      navegador se ve, pero el botón manda a la app.
+    - El juego nunca ve la tarjeta. El servidor le pregunta a Google si el pago
+      es de verdad y solo entonces entrega.
+    - Un personaje o un arma legendaria es para siempre. El arma es la que llevas
+      al empezar cada partida nueva; con monedas del juego una llega hasta épica.
+      Las legendarias que salen dentro de la partida siguen igual que antes.
+    - El pase vale hasta el lunes. Si le quedan menos de dos días, vale también
+      para la semana siguiente.
+    - Si algo se corta a la mitad, se entrega solo al volver a abrir la app.
+      También está el botón RESTAURAR COMPRAS.
+    - Mientras no pongas la variable GOOGLE_PLAY_CLAVE dice PRÓXIMAMENTE y no
+      cobra nada.
+
+APP DE ANDROID
+  La app abre esta misma página a pantalla completa. Cuando actualizas el
+  servidor, la app queda actualizada: no hay que subir otra a Google Play.
+  Usa Google Chrome, que ya viene en casi todos los teléfonos.
+  Variables que se ponen en Render, en "Environment":
+    GOOGLE_PLAY_CLAVE  La clave de la cuenta de servicio de Google, para
+                       comprobar los pagos. Es secreta: nunca va en GitHub.
+    APP_HUELLA         La huella SHA-256 que da Play Console en "Firma de apps".
+                       Sin ella, la app se abre con la barra del navegador.
+    CUENTA_REVISOR     nombre:clave  de una cuenta para los revisores de Google.
+                       Funciona siempre, aunque el servidor se haya dormido.
+    CONTACTO           El correo o la página donde te escriben los jugadores.
+                       Sale en las páginas de privacidad y términos.
+    APP_AUTOR          El nombre que quieres que salga como autor (opcional).
+  Páginas que pide Google Play, ya listas en tu dirección:
+    /privacidad        Política de privacidad.
+    /terminos          Términos y reglas.
+    /borrar-cuenta     Para borrar una cuenta sin abrir el juego.
+  En /estado se ve si la tienda, la app y la cuenta del revisor están listas.
+
+REPORTAR Y BLOQUEAR
+  En el chat, en el lobby y en la lista de amigos cada jugador puede tocar
+  REPORTAR o BLOQUEAR. A quien bloqueas no lo lees ni te puede invitar.
+    - Los reportes le llegan a la cuenta Admin: panel, REPORTES. Ahí se ve lo
+      que escribió la persona y se la puede dejar sin chat, sacar o borrar.
+    - Las groserías salen tapadas y no se aceptan nombres ofensivos.
+    - La primera vez, cada quien acepta las reglas del chat.
 
 SIGILO, PAREDES Y MARCAS
   - Las balas no atraviesan paredes. Por las ventanas sí se puede disparar.
@@ -158,6 +216,7 @@ ADMINISTRADOR
   mochilas, ropa, objetos y munición, hasta 12 cosas juntas y con un mensaje.
     - A quien está conectado le llega al instante; a los demás, cuando entren.
     - Lo que el jugador ya tenía se le paga en monedas. Nada se entrega dos veces.
+    - Las armas legendarias de la armería solo las regalas tú: los demás las compran.
     - El plan gratis de Render olvida todo cuando el servidor se duerme: los
       regalos que faltan por llegar los recuerda el teléfono del administrador y
       se los repite al servidor cada vez que abre el juego.
@@ -191,4 +250,8 @@ OPCIONES (variables de entorno)
   ADMIN_CLAVE  Otra clave para la cuenta Admin (6 letras o más).
   MAX_SALAS   Cuántas partidas en línea puede haber a la vez. Si no la pones, el
               servidor lo calcula según la memoria que tenga.
-  DATA_DIR    Carpeta donde se guardan las partidas. Por defecto, "datos".
+  DATA_DIR    Carpeta donde se guardan las partidas y las cuentas. Por defecto,
+              "datos". Si pagas un disco en Render, pon aquí su carpeta (por
+              ejemplo /var/data) y nada se borra cuando el servidor reinicia.
+  SIN_COPIA   Con el valor 1, los teléfonos dejan de guardar una copia del
+              juego para abrirlo sin internet.
