@@ -104,8 +104,8 @@ function pon(u) {
 }
 const suelta = u => { const k = igual(u.n); if (k !== 'admin' && NOM.get(k) === u.id) NOM.delete(k); };
 // el administrador borra a alguien: queda apuntado también en su propio sello, por si el servidor lo olvida
-const olvida = id => { const u = U.get(id); if (id === ADM.id) return; if (u) { suelta(u); U.delete(id); } IDAS.add(id); ADX.add(id); quita('j-' + id + '.json'); };
-let gT = null; const graba = () => { clearTimeout(gT); gT = null; try { escribe('usuarios.json', JSON.stringify({ u: [...U.values()].map(u => [u.id, u.n, u.s, u.h, u.c, u.v, u.r, u.t]), x: [...IDAS].slice(-2000), a: [...ADX].slice(-2000) })); } catch (e) { console.error('no se pudieron guardar las cuentas:', e.message); } }, pronto = () => { if (!gT) gT = setTimeout(graba, 1500); };
+const olvida = id => { const u = U.get(id); if (id === ADM.id) return; if (u) { suelta(u); U.delete(id); } REG.delete(id); IDAS.add(id); ADX.add(id); quita('j-' + id + '.json'); };
+let gT = null; const graba = () => { clearTimeout(gT); gT = null; try { escribe('usuarios.json', JSON.stringify({ u: [...U.values()].map(u => [u.id, u.n, u.s, u.h, u.c, u.v, u.r, u.t]), x: [...IDAS].slice(-2000), a: [...ADX].slice(-2000), g: [...REG].map(([u, M]) => [u, [...M.values()]]), gt: [...TOD.values()].filter(g => Date.now() - g.t < SEM), gd: [...RGD].slice(-1500).map(([i, S]) => [i, [...S]]) })); } catch (e) { console.error('no se pudieron guardar las cuentas:', e.message); } }, pronto = () => { if (!gT) gT = setTimeout(graba, 1500); };
 // una cuenta que llega con su sello: si el servidor la había olvidado vuelve tal cual; si la clave cambió, esa sesión ya no vale
 function vuelve(q) {
   if (!q || IDAS.has(q.id)) return null; let u = U.get(q.id); const n = Date.now();
@@ -144,19 +144,54 @@ const CUENTA = {
     const u = dueño(b.idToken); if (b.displayName !== undefined) { const n = nombreOk(b.displayName), o = NOM.get(igual(n)); if (o && o !== u.id || RESERV.has(igual(n))) throw mal('EMAIL_EXISTS'); suelta(u); u.n = n; NOM.set(igual(n), u.id); u.r++; }
     if (b.password !== undefined) { if (u.id === ADM.id) throw mal('ADMIN_FIJA'); claveOk(b.password); const s = crypto.randomBytes(16).toString('hex'), h = await huella(b.password, s); u.s = s; u.h = h; u.v++; u.r++; } graba(); return sesion(u);
   },
-  delete(b) { const u = dueño(b.idToken); if (u.id === ADM.id) throw mal('ADMIN_FIJA'); suelta(u); U.delete(u.id); IDAS.add(u.id); quita('j-' + u.id + '.json'); for (const [id, g] of [...PAR]) if (g.miembros.includes(u.id)) sinMi(id, u.id); graba(); return {}; }
+  delete(b) { const u = dueño(b.idToken); if (u.id === ADM.id) throw mal('ADMIN_FIJA'); suelta(u); U.delete(u.id); REG.delete(u.id); IDAS.add(u.id); quita('j-' + u.id + '.json'); for (const [id, g] of [...PAR]) if (g.miembros.includes(u.id)) sinMi(id, u.id); graba(); return {}; }
 };
 
-/* ----- lo que puede hacer el administrador: ver quién está registrado, dar una clave nueva, sacar de la partida y borrar ----- */
-let GAN = { ver: () => ({}), estado: () => ({}), sacar: () => 0 };
+/* ----- lo que puede hacer el administrador: ver quién está registrado, dar una clave nueva, sacar de la partida, borrar, mandar regalos y entrar a las partidas en curso ----- */
+let GAN = { ver: () => ({}), estado: () => ({}), sacar: () => 0, regalo: () => 0, partidas: () => ({ P: [], E: [], S: [] }) };
 const PAL = ['lobo', 'gato', 'tigre', 'puma', 'oso', 'zorro', 'sol', 'luna', 'rayo', 'trueno', 'fuego', 'nieve', 'roca', 'rio', 'mar', 'bosque', 'cielo', 'nube', 'panda', 'mango', 'limon', 'cacao', 'coco', 'maiz', 'barco', 'tren', 'cohete', 'robot', 'pirata', 'ninja', 'torre', 'castillo'], pal = () => PAL[crypto.randomInt(PAL.length)];
 const quien = b => { const u = U.get(String(b.id)); if (!u || u.id === ADM.id) throw mal('USER_GONE'); return u; };
 const ADMIN = {
-  lista: () => ({ L: [...U.values()].filter(u => u.id !== ADM.id).map(u => ({ id: u.id, n: u.n, t: u.t, ...GAN.ver(u.id) })).sort((a, b) => (b.s > 0) - (a.s > 0) || b.t - a.t).slice(0, 300), total: U.size - 1, ...GAN.estado() }),
+  lista: () => ({ L: [...U.values()].filter(u => u.id !== ADM.id).map(u => ({ id: u.id, n: u.n, t: u.t, ...(REG.has(u.id) ? { g: REG.get(u.id).size } : {}), ...GAN.ver(u.id) })).sort((a, b) => (b.s > 0) - (a.s > 0) || b.t - a.t).slice(0, 300), total: U.size - 1, ...GAN.estado() }),
   async clave(b) { const u = quien(b), clave = pal() + '-' + pal() + '-' + crypto.randomInt(100, 1000), s = crypto.randomBytes(16).toString('hex'); u.h = await huella(clave, s); u.s = s; u.v++; u.r++; graba(); return { clave, n: u.n }; },
   sacar: b => ({ si: GAN.sacar(quien(b).id) }),
-  borrar(b) { const u = quien(b); GAN.sacar(u.id); olvida(u.id); graba(); return { n: u.n, ses: sesion(U.get(ADM.id)) }; } // el sello nuevo recuerda a quién borró
+  partidas: () => GAN.partidas(),
+  borrar(b) { const u = quien(b); GAN.sacar(u.id); olvida(u.id); graba(); return { n: u.n, ses: sesion(U.get(ADM.id)) }; }, // el sello nuevo recuerda a quién borró
+  // manda regalos nuevos y vuelve a apuntar los que el servidor olvidó al dormirse (el teléfono del administrador los recuerda)
+  regalo(b) {
+    const n = Date.now(), R = []; for (const [i, g] of TOD) if (n - g.t >= SEM) TOD.delete(i);
+    for (const q of (Array.isArray(b.G) ? b.G : []).slice(0, 40)) {
+      const g = q && typeof q === 'object' ? q : {}, i = String(g.i), id = String(g.id), all = id === '*', t = Math.min(n, Math.trunc(Number(g.t)) || n), L = (Array.isArray(g.L) ? g.L : []).slice(0, 12).map(regE).filter(Boolean), m = String(g.m || '').replace(/[<>&"'`\u0000-\u001f\u007f\u2028-\u202e]/g, '').trim().slice(0, 80);
+      if (!IDR.test(i) || !L.length || !all && (!/^[0-9a-f]{30}$/.test(id) || id === ADM.id)) { R.push({ i, no: 1 }); continue; } if (IDAS.has(id)) { R.push({ i, no: 2 }); continue; }
+      if (all ? n - t > SEM : RGD.has(i) && RGD.get(i).has(id)) { R.push({ i, ya: 1 }); continue; }
+      const o = { i, L, t, ...(m ? { m } : {}) }, M = all ? TOD : REG.get(id) || REG.set(id, new Map()).get(id); if (!M.has(i) && M.size >= 40) { R.push({ i, no: 3 }); continue; }
+      M.set(i, o); R.push({ i, on: GAN.regalo(id) });
+    }
+    graba(); return { R };
+  }
 };
+/* ----- regalos: REG lo que espera a cada quien, TOD lo que es para todos (dura una semana) y RGD a quién le llegó ya ----- */
+const REG = new Map(), TOD = new Map(), RGD = new Map(), SEM = 7 * 86400000, IDR = /^g[a-z0-9]{8,24}$/, R_COSA = { sup: ['raw', 'cooked', 'dirty', 'clean', 'kit', 'med', 'anti'], acc: ['scope', 'scope4', 'ext', 'grip', 'sil', 'bay', 'inc', 'tam', 'gat', 'tub', 'lin', 'pua', 'bat', 'cal'] };
+// solo pasan cosas que existen, en cantidades posibles
+function regE(e) {
+  const ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (!e || typeof e !== 'object') return null;
+  switch (e.t) {
+    case 'pas': case 'las': return { t: e.t }; case 'niv': return ent(e.n, 1, 49) ? { t: 'niv', n: e.n } : null; case '$': return ent(e.n, 1, 10000000) ? { t: '$', n: e.n } : null;
+    case 'pj': return ent(e.c, 0, 6) ? { t: 'pj', c: e.c } : null; case 'cl': return ent(e.c, 0, 6) || e.c === 9 ? { t: 'cl', c: e.c } : null;
+    case 'gun': return ent(e.w, 0, 14) && e.w !== 7 && e.w !== 8 && ent(e.q, 0, 4) ? { t: 'gun', w: e.w, q: e.q } : null; case 'rop': return ent(e.s, 0, 4) && ent(e.i, 1, 20) ? { t: 'rop', s: e.s, i: e.i } : null; case 'moc': return ent(e.l, 2, 5) ? { t: 'moc', l: e.l } : null;
+    case 'all': return ['pj', 'gun', 'rop'].includes(e.k) ? { t: 'all', k: e.k } : null;
+    case 'it': { const o = e.o || {}, k = o.k, n = o.n; if (!ent(n, 1, 9999)) return null; if (k === 'part' || k === 'fuel') return { t: 'it', o: { k, n } }; if (k === 'ammo') return ent(o.w, 0, 14) ? { t: 'it', o: { k, w: o.w, n } } : null; return Object.hasOwn(R_COSA, k) && R_COSA[k].includes(o.t) ? { t: 'it', o: { k, t: o.t, n } } : null; }
+  }
+  return null;
+}
+// lo que le falta por recibir a alguien. Lo que es para todos, solo a quien ya tenía cuenta cuando se mandó
+const regalos = uid => { const u = U.get(uid), n = Date.now(); if (!u || uid === ADM.id) return []; return [...(REG.get(uid) || new Map()).values(), ...[...TOD.values()].filter(g => n - g.t < SEM && u.c <= g.t && !(RGD.has(g.i) && RGD.get(g.i).has(uid)))].slice(0, 40).map(({ i, L, m }) => ({ i, L, m })); };
+// su teléfono avisa que ya lo tiene guardado: no se le vuelve a mandar
+function recibido(uid, L) {
+  const M = REG.get(uid), S = []; if (uid === ADM.id) return S;
+  for (const i of (Array.isArray(L) ? L : []).slice(0, 60)) { if (typeof i !== 'string' || !(M && M.has(i)) && !TOD.has(i)) continue; const d = RGD.get(i) || RGD.set(i, new Set()).get(i); if (M) M.delete(i); if (d.has(uid)) continue; d.add(uid); S.push({ i }); }
+  if (M && !M.size) REG.delete(uid); if (S.length) pronto(); return S;
+}
 
 /* ----- partidas en línea guardadas ----- */
 const pasada = g => ({ codigo: S(g.codigo), horda: I(g.horda), fase: S(g.fase), dia: I(g.dia), t: { integerValue: String(g.t) }, nombres: A(g.nombres), miembros: A(g.miembros) }), ficha = g => { const { d, ...m } = g; return m; }, IDP = /^[A-HJ-NP-Z2-9]{5}-[0-9a-f]{8}$/;
@@ -195,7 +230,7 @@ async function http(req, res, u) {
     // un teléfono devuelve la copia de una partida que el servidor había olvidado
     if (P && q === 'partida') { const c = dueño(String(req.headers.authorization || '').replace(/^Bearer /, '')), b = json(await leer(req, 3000000)); let r; try { r = abrePar(b.s); } catch (e) { throw mal('INVALID_COPIA'); } const [id, g] = r, o = PAR.get(id); if (!IDP.test(id) || !g.miembros.includes(c.id)) throw mal('PERMISSION_DENIED', 403); const si = !o || g.t > o.t; if (si) ponPar(id, g); return fin(200, { si }); }
     if ((m = /^partida\/([\w-]{14})$/.exec(q))) { const c = dueño(String(req.headers.authorization || '').replace(/^Bearer /, '')), g = PAR.has(m[1]) && lee('p-' + m[1] + '.json'); if (!g || !g.miembros.includes(c.id)) throw mal('NOT_FOUND', 404); return fin(200, PROPIAS.copia(m[1], g)); }
-    if (P && q === 'admin') { const c = dueño(String(req.headers.authorization || '').replace(/^Bearer /, '')), b = json(await leer(req, 5000)); if (c.id !== ADM.id || !Object.hasOwn(ADMIN, b.q)) throw mal('PERMISSION_DENIED', 403); return fin(200, await ADMIN[b.q](b)); }
+    if (P && q === 'admin') { const c = dueño(String(req.headers.authorization || '').replace(/^Bearer /, '')), b = json(await leer(req, 100000)); if (c.id !== ADM.id || !Object.hasOwn(ADMIN, b.q)) throw mal('PERMISSION_DENIED', 403); return fin(200, await ADMIN[b.q](b)); }
     // al abrir el juego, un teléfono devuelve las cuentas que se usaron en él, por si el servidor las había olvidado. Dice cuáles no tienen progreso
     if (P && q === 'copias') {
       const ip = deDonde(req), b = json(await leer(req, 5000000)), f = []; if (cuantas('c|' + ip, M10) >= 60) throw mal('TOO_MANY_ATTEMPTS', 429); anota('c|' + ip);
@@ -207,12 +242,13 @@ async function http(req, res, u) {
 }
 if (own) {
   const o = lee('usuarios.json'), a = pon({ id: ADM.id, n: 'Admin', s: ADM.s, h: ADM.h, c: 1, v: 1, r: 1, t: 0 });
-  if (o) { for (const x of o.x || []) IDAS.add(x); for (const x of o.a || []) ADX.add(x); for (const [id, n, s, h, c, v, r, t] of o.u || []) if (id === ADM.id) { suelta(a); a.n = n; a.r = r; a.t = t; pon(a); } else pon({ id, n, s, h, c, v, r, t }); }
+  if (o) { for (const x of o.x || []) IDAS.add(x); for (const x of o.a || []) ADX.add(x); for (const [x, L] of o.g || []) REG.set(x, new Map(L.map(g => [g.i, g]))); for (const g of o.gt || []) TOD.set(g.i, g); for (const [x, L] of o.gd || []) RGD.set(x, new Set(L)); for (const [id, n, s, h, c, v, r, t] of o.u || []) if (id === ADM.id) { suelta(a); a.n = n; a.r = r; a.t = t; pon(a); } else pon({ id, n, s, h, c, v, r, t }); }
   try { for (const f of fs.readdirSync(DIR)) { const m = /^p-(.+)\.json$/.exec(f), g = m && IDP.test(m[1]) && lee(f); if (g && Array.isArray(g.miembros)) PAR.set(m[1], ficha(g)); } } catch (e) {}
 }
 // quién es el dueño de este pase. El servidor de partidas usa lo mismo con Firebase o sin él
 const PROPIAS = {
   on: own, own, fijo: !!own && (process.env.CUENTAS_SECRETO || process.env.RENDER_SERVICE_ID || '').length >= 12, config: () => own ? { own: 1 } : {}, http, cierra: () => { if (gT) graba(); }, total: () => U.size - 1, gancho: o => { GAN = o; }, falta: id => own && !fs.existsSync(arch('j-' + id + '.json')), nombre: id => { const u = U.get(id); return u ? u.n : ''; },
+  esAdm: id => id === ADM.id, regalos, recibido,
   verificar: async tk => { const u = vuelve(abreS(tk, 's')); if (!u) throw Error('pase no válido'); return { uid: u.id, exp: Date.now() + 30 * 86400000, n: u.n }; },
   copia: (id, o) => ({ id, c: o.codigo, h: o.t, s: sellaPar(id, o) }), guardar: async (id, o) => { ponPar(id, o); return PROPIAS.copia(id, o); },
   abrir: async (id, tk) => { const u = vuelve(abreS(tk, 's')), g = u && lee('p-' + id + '.json'); if (!g) throw Object.assign(Error('no está'), { http: 404 }); if (!g.miembros.includes(u.id)) throw Object.assign(Error('no es suya'), { http: 403 }); return { id, ...g }; },

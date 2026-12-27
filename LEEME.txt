@@ -58,6 +58,14 @@ CÓMO SE JUEGA EN GRUPO
   En la portada hay además un regalo de monedas cada día y tres retos que
   cambian a diario y valen en los tres modos.
 
+INSTALARLO COMO APP
+  En Android: abre el juego en Chrome, toca los tres puntos, "Instalar y crear
+  acceso directo" y luego Instalar. Queda con su icono y se abre sin la barra
+  del navegador. También sale un botón en el lobby, debajo de Novedades.
+  En iPhone: toca Compartir y después "Agregar a inicio".
+  La cuenta y la partida son las mismas si lo instalas desde el navegador con
+  el que ya jugabas.
+
 COMERCIO ENTRE AMIGOS
   En el lobby: toca COMERCIAR junto al nombre de tu amigo.
   En la partida: acércate a él y toca el botón de las manos (tecla 7 en la
@@ -132,7 +140,41 @@ CUENTAS CON NOMBRE Y CLAVE
 ADMINISTRADOR
   Entra con el nombre Admin y su clave. En MI CUENTA sale el botón PANEL DE
   ADMINISTRADOR: ver quién está registrado y conectado, dar una clave nueva,
-  sacar a alguien de una partida, borrar una cuenta, y sumarse monedas o niveles.
+  sacar a alguien de una partida, borrar una cuenta, mandar regalos, y sumarse
+  monedas o niveles. Además tiene cinco poderes, que se encienden y apagan en ese panel (en la
+  partida: menú de tres rayas, Admin):
+    - Vida infinita: ni zombis, ni jefes, ni frío, ni la zona le quitan vida.
+    - Dinero infinito.
+    - Todo desbloqueado: todos los personajes, clases al nivel 10, el pase
+      completo, las armas y la base legendarias, los accesorios del Mecánico y
+      el helicóptero con cualquier personaje.
+    - Volar: botón VOLAR, o saltar dos veces seguidas. La flecha de arriba
+      sube, la de abajo baja y CORRER acelera.
+    - Modo invisible: no lo ven los zombis, los jefes ni los otros jugadores
+      dentro de la partida, y sus amigos lo ven desconectado. En el lobby sí se
+      ve, y si escribe en el chat sale su nombre.
+  Regalos: en el mismo panel, REGALAR A LOS JUGADORES (también jugando). Se elige
+  a quién, o a todos, y qué: el pase, niveles del pase, dinero, personajes, armas,
+  mochilas, ropa, objetos y munición, hasta 12 cosas juntas y con un mensaje.
+    - A quien está conectado le llega al instante; a los demás, cuando entren.
+    - Lo que el jugador ya tenía se le paga en monedas. Nada se entrega dos veces.
+    - El plan gratis de Render olvida todo cuando el servidor se duerme: los
+      regalos que faltan por llegar los recuerda el teléfono del administrador y
+      se los repite al servidor cada vez que abre el juego.
+    - Los regalos para todos duran 7 días y son para quien ya tenía cuenta.
+  Entrar a una partida que ya empezó: en el mismo panel, ENTRAR A UNA PARTIDA EN
+  CURSO. Sale la lista de las partidas en línea con quién juega cada una.
+    - Se entra sin invitación, invisible y sin que a los jugadores les aparezca
+      nada. No ocupa puesto: se puede entrar aunque ya sean seis.
+    - Aparece al lado de un jugador. En el panel, IR lo lleva junto a cualquiera, y
+      apagando "Modo invisible" los demás lo ven como uno más.
+    - Lo que haga sí se nota: una puerta que se abre, un zombi que cae, un mensaje
+      en el chat.
+    - En Battle Royale solo mira.
+    - La Historia y el Battle Royale a solas viven en el teléfono de quien juega:
+      ahí no se puede entrar.
+    - Cuando salen todos los jugadores, la partida se cierra también para él.
+  El servidor solo le hace caso a la cuenta Admin: nadie más puede hacer esto.
   La clave no está escrita en estos archivos. Para cambiarla: en Render, en
   "Environment", agrega la variable ADMIN_CLAVE con la clave que quieras.
 
